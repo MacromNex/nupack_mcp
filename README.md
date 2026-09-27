@@ -59,20 +59,25 @@ The NUPACK MCP provides a comprehensive suite of tools for nucleic acid computat
 - Conda or Mamba (mamba recommended for faster installation)
 - Python 3.10+
 
-### Create Environment
-Please strictly follow the information in `reports/step3_environment.md` to obtain the procedure to setup the environment. An example workflow is shown below.
+### Quick Setup
+
+The easiest way to set up the environment is using the provided setup script:
 
 ```bash
-# Navigate to the MCP directory
-cd /home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/nupack_mcp
+cd nupack_mcp
+bash quick_setup.sh
+```
 
-# Create conda environment (use mamba if available)
+This will automatically create the environment and install all scientific computing and MCP dependencies.
+
+### Manual Installation (Alternative)
+
+If you prefer manual installation:
+
+```bash
+# Create conda environment
 mamba create -p ./env python=3.10 -y
-# or: conda create -p ./env python=3.10 -y
-
-# Activate environment
 mamba activate ./env
-# or: conda activate ./env
 
 # Install core scientific computing packages
 mamba install -c conda-forge numpy scipy pandas matplotlib seaborn jinja2 -y
