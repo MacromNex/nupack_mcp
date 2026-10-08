@@ -17,6 +17,18 @@
 
 The NUPACK MCP provides a comprehensive suite of tools for nucleic acid computational biology, including thermodynamic analysis, secondary structure prediction, sequence design, complex equilibrium modeling, and energy evaluation. This toolkit offers both standalone Python scripts for local use and an integrated MCP server for seamless integration with Claude Code and other MCP clients.
 
+> **Implementation status — read this first**
+>
+> The NUPACK 4 library is **not bundled and not installed by default**. The
+> scripts under `scripts/` currently compute their answers with built-in
+> numpy/pandas approximations, not with NUPACK. Treat their numbers as
+> placeholders, **not** as NUPACK results.
+>
+> To get real NUPACK output, install NUPACK 4 (free for non-commercial
+> academic use; registration required) and re-run `quick_setup.sh` — see
+> [Installation](#installation). Until then every thermodynamic value in
+> this document's examples reflects the approximation, not NUPACK.
+
 ### Features
 - **Thermodynamic Analysis**: Calculate partition functions, free energies, and temperature dependencies
 - **Structure Prediction**: Predict secondary structures using minimum free energy approaches
@@ -68,7 +80,26 @@ cd nupack_mcp
 bash quick_setup.sh
 ```
 
-This will automatically create the environment and install all scientific computing and MCP dependencies.
+This creates the environment and installs the scientific computing and MCP
+dependencies.
+
+### Installing NUPACK 4 (required for real results)
+
+NUPACK 4 is **not on PyPI** and is **not redistributed by this repository**.
+It is free for non-commercial academic use under its own licence.
+
+1. Register at <https://www.nupack.org/downloads> and accept the licence.
+2. Download the **NUPACK 4 archive for Linux**.
+3. Place it next to `quick_setup.sh` as `nupack-4*.zip` (or set
+   `NUPACK_ZIP=/path/to/archive.zip`).
+4. Re-run `bash quick_setup.sh`.
+
+`quick_setup.sh` reads the wheel's `cp3XX` tag from the archive, creates `./env`
+with the matching Python version, extracts the archive into `repo/` (git-ignored)
+and runs `pip install nupack -f <extracted package dir>`.
+
+Without this step the scripts fall back to their built-in approximations and
+will **not** produce NUPACK results.
 
 ### Manual Installation (Alternative)
 
@@ -83,7 +114,10 @@ mamba activate ./env
 mamba install -c conda-forge numpy scipy pandas matplotlib seaborn jinja2 -y
 
 # Install MCP dependencies
-pip install fastmcp loguru --ignore-installed
+pip install fastmcp loguru
+
+# Install NUPACK 4 (see 'Installing NUPACK 4' above for how to obtain it)
+pip install nupack -f /path/to/nupack-4.x/package
 ```
 
 ---
@@ -645,7 +679,7 @@ Based on [NUPACK](https://github.com/beliveau-lab/NUPACK) - Nucleic Acid Package
 
 ---
 
-**Integration Status:** ✅ Ready for production use with Claude Code and other MCP clients
+**Integration Status:** ⚠️ Requires NUPACK 4 to be installed for real results; falls back to built-in approximations otherwise (see [Implementation status](#overview)).
 
 ## Workflow Examples
 
