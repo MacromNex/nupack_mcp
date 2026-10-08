@@ -1,6 +1,8 @@
 """Job management for long-running tasks."""
 
+import os
 import sys
+import time
 import uuid
 import json
 import subprocess
@@ -251,18 +253,38 @@ class JobManager:
         return {"status": "success", "jobs": jobs, "total": len(jobs)}
 
     def _save_metadata(self, job_id: str, metadata: Dict):
-        """Save job metadata to disk."""
+        """Save job metadata to disk atomically.
+
+        get_job_status() polls metadata.json while a job thread rewrites it.
+        Writing the file in place lets a poll read a half-written document
+        and fail with JSONDecodeError, so write a sibling temp file and
+        rename it into place (atomic on POSIX).
+        """
         meta_file = self.jobs_dir / job_id / "metadata.json"
         meta_file.parent.mkdir(parents=True, exist_ok=True)
-        with open(meta_file, 'w') as f:
+        tmp_file = meta_file.with_name(meta_file.name + ".tmp")
+        with open(tmp_file, 'w') as f:
             json.dump(metadata, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_file, meta_file)
 
     def _load_metadata(self, job_id: str) -> Optional[Dict]:
-        """Load job metadata from disk."""
+        """Load job metadata from disk, tolerating a transient partial read."""
         meta_file = self.jobs_dir / job_id / "metadata.json"
-        if meta_file.exists():
-            with open(meta_file) as f:
-                return json.load(f)
+        if not meta_file.exists():
+            return None
+        for attempt in range(5):
+            try:
+                with open(meta_file) as f:
+                    return json.load(f)
+            except json.JSONDecodeError as exc:
+                if attempt == 4:
+                    # A single stale/truncated job directory must not break
+                    # get_job_status()/list_jobs() for every other job.
+                    logger.warning(f"Unreadable job metadata for {job_id}: {exc}")
+                    return None
+                time.sleep(0.05)
         return None
 
 # Global job manager instance
