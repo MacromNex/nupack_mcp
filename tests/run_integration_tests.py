@@ -332,7 +332,7 @@ if __name__ == "__main__":
     results = runner.run_all_tests()
 
     # Save results
-    output_file = Path(__file__).parent.parent / "reports" / "step7_integration_test_results.json"
+    output_file = Path(__file__).parent.parent / "test_results" / "step7_integration_test_results.json"
     output_file.parent.mkdir(exist_ok=True)
 
     with open(output_file, "w") as f:
