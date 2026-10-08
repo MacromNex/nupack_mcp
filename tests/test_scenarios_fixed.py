@@ -8,8 +8,8 @@ import time
 from pathlib import Path
 
 # Add src to path
-sys.path.insert(0, str(Path(__file__).parent / "src"))
-sys.path.insert(0, str(Path(__file__).parent / "scripts"))
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 
 def scenario_2_rna_thermodynamics_scan():
     """Scenario 2: Analyze RNA stability across temperatures (Fixed)."""

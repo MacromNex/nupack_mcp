@@ -4,7 +4,12 @@ Direct test of MCP tools to verify they work correctly.
 """
 
 import json
+import sys
 from pathlib import Path
+
+_REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(_REPO))
+
 from src.server import mcp
 
 def test_mcp_tools():

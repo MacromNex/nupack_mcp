@@ -4,7 +4,10 @@ Test script for NUPACK MCP server
 """
 
 import sys
-sys.path.append("src")
+from pathlib import Path
+_REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(_REPO / "src"))
+sys.path.insert(0, str(_REPO / "scripts"))
 
 def test_sync_tools():
     """Test synchronous MCP tools"""

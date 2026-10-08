@@ -9,8 +9,8 @@ import time
 from pathlib import Path
 
 # Add src to path
-sys.path.insert(0, str(Path(__file__).parent / "src"))
-sys.path.insert(0, str(Path(__file__).parent / "scripts"))
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 
 def scenario_1_dna_hairpin_design():
     """Scenario 1: Design a DNA hairpin and validate its folding."""
@@ -271,7 +271,7 @@ def scenario_6_job_queue_management():
         job_ids = []
         for i in range(3):
             submit_result = job_manager.submit_job(
-                script_path=str(Path(__file__).parent / "scripts" / "structure_prediction.py"),
+                script_path=str(Path(__file__).parent.parent / "scripts" / "structure_prediction.py"),
                 args={
                     "sequence": f"GGCCAAUUCCGG{'A' * i}",  # Slightly different sequences
                     "material": "RNA",

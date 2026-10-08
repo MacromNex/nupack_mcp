@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 # Add src to path
-sys.path.insert(0, str(Path(__file__).parent / "src"))
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 def test_batch_processing():
     """Test batch processing functionality."""
@@ -28,7 +28,7 @@ def test_batch_processing():
 
         # Submit batch job
         submit_result = job_manager.submit_job(
-            script_path=str(Path(__file__).parent / "scripts" / "thermodynamic_analysis.py"),
+            script_path=str(Path(__file__).parent.parent / "scripts" / "thermodynamic_analysis.py"),
             args={
                 "input": test_files[0],  # Process first file
                 "material": "DNA",

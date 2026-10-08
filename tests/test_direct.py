@@ -4,8 +4,10 @@ Direct test of NUPACK functions
 """
 
 import sys
-sys.path.append("src")
-sys.path.append("scripts")
+from pathlib import Path
+_REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(_REPO / "src"))
+sys.path.insert(0, str(_REPO / "scripts"))
 
 def test_direct_functions():
     """Test functions directly"""
