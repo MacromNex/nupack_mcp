@@ -48,7 +48,7 @@ The NUPACK MCP provides a comprehensive suite of tools for nucleic acid computat
 │       ├── structures/     # Test secondary structures
 │       └── parameters/     # Thermodynamic parameters
 ├── configs/                # Configuration files
-└── repo/                   # Original NUPACK repository
+└── reports/                # Setup and integration reports
 ```
 
 ---
@@ -731,10 +731,14 @@ npx @anthropic/mcp-inspector src/server.py
 
 ### NUPACK Source Analysis
 
-The repository contains the NUPACK source code with the following key components:
+This repository does **not** vendor the NUPACK source tree. The `repo/`
+directory referenced by earlier revisions of this document is not part of the
+checkout (it is git-ignored and must be supplied locally).
 
-- **Core Library**: Located in `repo/NUPACK/src/source/python/`
-- **Parameter Files**: Thermodynamic parameters in `repo/NUPACK/src/source/parameters/`
+- **Core Library**: provided by the installed `nupack` Python package, not by a
+  checked-in `repo/NUPACK/` tree
+- **Parameter Files**: built into the `nupack` package and mirrored for
+  reference in `examples/data/parameters/`
 - **Dependencies**: scipy>=1.0, numpy>=1.17, pandas>=1.1.0, jinja2>=2.0
 
 ### Installation Challenges
