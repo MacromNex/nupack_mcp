@@ -65,11 +65,10 @@ class MCPTestRunner:
                 temperature=37.0
             )
 
-            assert "status" in result, "Missing status in result"
-            assert "sequences_analyzed" in result, "Missing sequences_analyzed in result"
+            assert "individual_results" in result, "Missing individual_results in result"
 
             self.log_test("sync_tool_thermodynamics", "passed", {
-                "sequences_analyzed": result.get("sequences_analyzed", 0),
+                "sequences_analyzed": len(result.get("individual_results", [])),
                 "execution_time": result.get("execution_time", 0)
             })
             return True
@@ -89,11 +88,10 @@ class MCPTestRunner:
                 temperature=37.0
             )
 
-            assert "status" in result, "Missing status in result"
             assert "mfe_structure" in result, "Missing mfe_structure in result"
 
             self.log_test("sync_tool_structure", "passed", {
-                "mfe_energy": result.get("mfe_energy", "unknown"),
+                "mfe_energy": result["mfe_structure"].get("energy_kcal_mol", "unknown"),
                 "execution_time": result.get("execution_time", 0)
             })
             return True
@@ -113,7 +111,6 @@ class MCPTestRunner:
                 num_designs=3
             )
 
-            assert "status" in result, "Missing status in result"
             assert "designs" in result, "Missing designs in result"
 
             self.log_test("sync_tool_design", "passed", {
@@ -137,7 +134,7 @@ class MCPTestRunner:
                 material="DNA"
             )
 
-            assert "status" in result, "Missing status in result"
+            assert "equilibrium_concentrations" in result, "Missing equilibrium_concentrations in result"
 
             self.log_test("sync_tool_complex_equilibrium", "passed", {
                 "num_strands": len(["ATCGATCGATCG", "CGAUCGAUCGAU"]),
@@ -155,12 +152,12 @@ class MCPTestRunner:
             from energy_evaluation import run_energy_evaluation
 
             result = run_energy_evaluation(
-                sequence="GGCCAAUUCCGGAAGGCC",
+                sequence="GGCCAAUUCCGG",  # 12 nt, matches the structure below
                 structure="((((....))))",
                 material="RNA"
             )
 
-            assert "status" in result, "Missing status in result"
+            assert "structure_energy" in result, "Missing structure_energy in result"
 
             self.log_test("sync_tool_energy", "passed", {
                 "execution_time": result.get("execution_time", 0)

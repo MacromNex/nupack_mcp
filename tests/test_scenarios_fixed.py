@@ -34,8 +34,8 @@ def scenario_2_rna_thermodynamics_scan():
             if "individual_results" in result:
                 # Extract first result
                 individual = result["individual_results"][0]
-                mfe_val = individual.get("mfe_energy", "unknown")
-                ensemble_val = individual.get("ensemble_energy", "unknown")
+                mfe_val = individual.get("free_energy_kcal_mol", "unknown")
+                ensemble_val = individual.get("partition_function", "unknown")
 
                 results.append({
                     "temperature": temp,

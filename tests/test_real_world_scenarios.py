@@ -91,8 +91,8 @@ def scenario_2_rna_thermodynamics_scan():
                 individual = result["individual_results"][0]
                 results.append({
                     "temperature": temp,
-                    "mfe": individual.get("mfe_energy", "unknown"),
-                    "ensemble_energy": individual.get("ensemble_energy", "unknown")
+                    "mfe": individual.get("free_energy_kcal_mol", "unknown"),
+                    "ensemble_energy": individual.get("partition_function", "unknown")
                 })
 
         if len(results) == len(temperatures):
@@ -178,8 +178,7 @@ def scenario_4_energy_landscape():
         if "structure_energy" in result:
             energy_data = result["structure_energy"]
             print(f"✅ Energy analysis completed:")
-            print(f"   MFE: {energy_data.get('mfe', 'unknown')} kcal/mol")
-            print(f"   Ensemble: {energy_data.get('ensemble_energy', 'unknown')} kcal/mol")
+            print(f"   Total energy: {energy_data.get('total_energy_kcal_mol', 'unknown')} kcal/mol")
 
             # Check if landscape analysis was performed
             landscape = result.get("landscape_analysis")
@@ -235,7 +234,7 @@ def scenario_5_end_to_end_workflow():
             print("❌ Step 2 failed: No structure predicted")
             return False
 
-        predicted_struct = struct_result["mfe_structure"]
+        predicted_struct = struct_result["mfe_structure"]["structure"]
         print(f"✅ Step 2: Predicted structure: {predicted_struct}")
 
         # Step 3: Analyze energy
@@ -249,7 +248,7 @@ def scenario_5_end_to_end_workflow():
             print("❌ Step 3 failed: No energy data")
             return False
 
-        mfe = energy_result["structure_energy"].get("mfe", "unknown")
+        mfe = energy_result["structure_energy"].get("total_energy_kcal_mol", "unknown")
         print(f"✅ Step 3: MFE = {mfe} kcal/mol")
 
         print("✅ Complete workflow successful!")
