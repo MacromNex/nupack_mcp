@@ -7,7 +7,7 @@ This report documents the environment setup process for the NUPACK MCP server, i
 ## Package Manager Analysis
 
 ### Detection Results
-- **Primary Manager**: Mamba (found at `/home/xux/miniconda3/bin/mamba`)
+- **Primary Manager**: Mamba (found on `PATH`)
 - **Secondary Manager**: Conda (available as fallback)
 - **Choice**: Mamba selected for faster dependency resolution
 

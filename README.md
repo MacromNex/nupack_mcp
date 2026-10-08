@@ -223,8 +223,8 @@ Add to `~/.claude/settings.json`:
 {
   "mcpServers": {
     "NUPACK": {
-      "command": "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/nupack_mcp/env/bin/python",
-      "args": ["/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/nupack_mcp/src/server.py"]
+      "command": "/absolute/path/to/nupack_mcp/env/bin/python",
+      "args": ["/absolute/path/to/nupack_mcp/src/server.py"]
     }
   }
 }
@@ -301,8 +301,8 @@ Add to `~/.gemini/settings.json`:
 {
   "mcpServers": {
     "NUPACK": {
-      "command": "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/nupack_mcp/env/bin/python",
-      "args": ["/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/nupack_mcp/src/server.py"]
+      "command": "/absolute/path/to/nupack_mcp/env/bin/python",
+      "args": ["/absolute/path/to/nupack_mcp/src/server.py"]
     }
   }
 }
