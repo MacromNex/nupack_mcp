@@ -647,40 +647,6 @@ Based on [NUPACK](https://github.com/beliveau-lab/NUPACK) - Nucleic Acid Package
 
 **Integration Status:** ✅ Ready for production use with Claude Code and other MCP clients
 
-## Available Tools
-
-### Quick Operations (Sync API)
-These tools return results immediately:
-
-| Tool | Description | Runtime |
-|------|-------------|---------|
-| `analyze_thermodynamics` | Analyze thermodynamic properties of nucleic acid sequences | ~1 sec |
-| `predict_structure` | Predict secondary structure from nucleic acid sequence | ~1 sec |
-| `design_sequence` | Design sequences to fold into target secondary structures | ~1 sec |
-| `analyze_complex_equilibrium` | Analyze multi-strand complex equilibrium | ~1 sec |
-| `evaluate_energy` | Evaluate energy landscape and structure properties | ~1 sec |
-
-### Long-Running Tasks (Submit API)
-These tools return a job_id for tracking:
-
-| Tool | Description | Runtime |
-|------|-------------|---------|
-| `submit_thermodynamics_analysis` | Submit thermodynamic analysis for background processing | Variable |
-| `submit_structure_prediction` | Submit structure prediction for background processing | Variable |
-| `submit_sequence_design` | Submit sequence design for background processing | Variable |
-| `submit_complex_equilibrium_analysis` | Submit complex equilibrium analysis for background processing | Variable |
-| `submit_energy_evaluation` | Submit energy evaluation for background processing | Variable |
-| `submit_batch_nucleic_acid_analysis` | Submit batch analysis for multiple input files | Variable |
-
-### Job Management
-| Tool | Description |
-|------|-------------|
-| `get_job_status` | Check job progress |
-| `get_job_result` | Get results when completed |
-| `get_job_log` | View execution logs |
-| `cancel_job` | Cancel running job |
-| `list_jobs` | List all jobs |
-
 ## Workflow Examples
 
 ### Quick Analysis (Sync)
