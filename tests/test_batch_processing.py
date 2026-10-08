@@ -33,7 +33,7 @@ def test_batch_processing():
                 "input": test_files[0],  # Process first file
                 "material": "DNA",
                 "temperature": 37.0,
-                "temp_scan": "False"
+                "temp_scan": True
             },
             job_name="batch_test_thermodynamics"
         )

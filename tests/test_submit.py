@@ -4,7 +4,10 @@ Test submit API functionality
 """
 
 import sys
-sys.path.append("src")
+from pathlib import Path
+_REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(_REPO / "src"))
+sys.path.insert(0, str(_REPO / "scripts"))
 import time
 from jobs.manager import job_manager
 
@@ -17,7 +20,7 @@ def test_submit_api():
     result = job_manager.submit_job(
         script_path="scripts/thermodynamic_analysis.py",
         args={
-            "sequences": "ATCGATCGATCG GGCCAATTCCGG",
+            "sequences": ["ATCGATCGATCG", "GGCCAATTCCGG"],
             "material": "DNA",
             "temperature": "37.0"
         },

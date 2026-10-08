@@ -421,7 +421,7 @@ def submit_thermodynamics_analysis(
     }
 
     if sequences:
-        args["sequences"] = " ".join(sequences)
+        args["sequences"] = list(sequences)
     if input_file:
         args["input"] = input_file
     if output_dir:
@@ -577,14 +577,13 @@ def submit_complex_equilibrium_analysis(
     args = {
         "material": material,
         "temperature": temperature,
-        "thermal_scan": thermal_scan,
-        "stoichiometry_scan": stoichiometry_scan
+        "thermal_scan": thermal_scan
     }
 
     if strands:
-        args["strands"] = " ".join(strands)
+        args["strands"] = list(strands)
     if concentrations:
-        args["concentrations"] = " ".join(map(str, concentrations))
+        args["concentrations"] = list(concentrations)
     if input_file:
         args["input"] = input_file
     if output_dir:
@@ -639,8 +638,7 @@ def submit_energy_evaluation(
         "material": material,
         "temperature": temperature,
         "landscape": landscape,
-        "sensitivity": sensitivity,
-        "temperature_analysis": temperature_analysis
+        "sensitivity": sensitivity
     }
 
     if sequence:

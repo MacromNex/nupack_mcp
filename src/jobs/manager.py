@@ -11,6 +11,9 @@ from typing import Optional, Dict, Any, List
 from enum import Enum
 from loguru import logger
 
+# Repository root: <root>/src/jobs/manager.py -> <root>
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
 class JobStatus(Enum):
     PENDING = "pending"
     RUNNING = "running"
@@ -79,14 +82,38 @@ class JobManager:
             self._save_metadata(job_id, metadata)
 
             try:
-                # Build command
-                cmd = [sys.executable, script_path]
+                # Build the command line. Booleans are store_true flags, so
+                # True becomes "--flag" and False is omitted; sequence lists
+                # are passed as repeated values, not as one space-joined token.
+                output_dir = args.pop("output_dir", None)
+                # Resolve the script so a caller-supplied relative path still
+                # yields a correct working directory and command. Relative
+                # paths are anchored at the project root, not the server CWD.
+                script = Path(script_path)
+                if not script.is_absolute():
+                    script = PROJECT_ROOT / script
+                script = script.resolve()
+                cmd = [sys.executable, str(script)]
                 for key, value in args.items():
-                    if value is not None:
-                        cmd.extend([f"--{key.replace('_', '-')}", str(value)])
+                    if value is None or value is False:
+                        continue
+                    flag = f"--{key.replace('_', '-')}"
+                    if value is True:
+                        cmd.append(flag)
+                    elif isinstance(value, (list, tuple)):
+                        cmd.append(flag)
+                        cmd.extend(str(item) for item in value)
+                    else:
+                        cmd.extend([flag, str(value)])
 
-                # Set output paths
-                output_file = job_dir / "output.json"
+                # Set output paths: honour a caller-supplied directory,
+                # otherwise write next to the job metadata.
+                if output_dir:
+                    out_dir = Path(output_dir)
+                    out_dir.mkdir(parents=True, exist_ok=True)
+                    output_file = out_dir / f"{job_id}_output.json"
+                else:
+                    output_file = job_dir / "output.json"
                 cmd.extend(["--output", str(output_file)])
 
                 # Run script
@@ -96,7 +123,7 @@ class JobManager:
                         cmd,
                         stdout=log,
                         stderr=subprocess.STDOUT,
-                        cwd=str(Path(script_path).parent.parent)
+                        cwd=str(script.parent.parent)
                     )
                     self._running_jobs[job_id] = process
                     process.wait()
