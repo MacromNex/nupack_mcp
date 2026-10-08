@@ -234,8 +234,8 @@ python scripts/energy_evaluation.py \
 ## Testing
 
 ```bash
-# Test all scripts with example data
-./scripts/test_all.sh
+# Test every script function with example data
+python tests/test_scripts_direct.py
 
 # Test individual scripts
 python scripts/thermodynamic_analysis.py --sequences ATCG --output /tmp/test.json

@@ -604,11 +604,11 @@ python scripts/thermodynamic_analysis.py --help
 # Activate environment
 mamba activate ./env
 
-# Test scripts directly
-python test_mcp_direct.py
+# Test scripts directly (run from the repository root)
+python tests/test_mcp_direct.py
 
 # Test MCP integration
-python test_real_world_scenarios.py
+python tests/test_real_world_scenarios.py
 ```
 
 ### Starting Dev Server
@@ -675,9 +675,10 @@ Use submit_batch_nucleic_acid_analysis with input_files ["file1.txt", "file2.txt
 ## Development
 
 ```bash
-# Run tests
-python test_direct.py
-python test_submit.py
+# Run tests (from the repository root)
+python tests/test_direct.py
+python tests/test_submit.py
+python tests/run_integration_tests.py
 
 # Test server
 fastmcp dev src/server.py
