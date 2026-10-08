@@ -692,28 +692,19 @@ def submit_batch_nucleic_acid_analysis(
     Example:
         submit_batch_nucleic_acid_analysis(["seq1.txt", "seq2.txt"], analysis_type="structure")
     """
-    # For now, process first file with the requested analysis type
-    # In a production system, you'd want a dedicated batch processing script
     if not input_files:
         return {"status": "error", "error": "No input files provided"}
 
-    analysis_map = {
-        "thermodynamics": "thermodynamic_analysis.py",
-        "structure": "structure_prediction.py",
-        "design": "sequence_design.py",
-        "equilibrium": "complex_equilibrium.py",
-        "energy": "energy_evaluation.py"
-    }
-
-    if analysis_type not in analysis_map and analysis_type != "all":
+    valid_types = {"thermodynamics", "structure", "design", "equilibrium", "energy", "all"}
+    if analysis_type not in valid_types:
         return {"status": "error", "error": f"Invalid analysis type: {analysis_type}"}
 
-    # Use thermodynamics as default for "all" for now
-    script_name = analysis_map.get(analysis_type, "thermodynamic_analysis.py")
-    script_path = str(SCRIPTS_DIR / script_name)
+    # One job walks every input file; see scripts/batch_analysis.py.
+    script_path = str(SCRIPTS_DIR / "batch_analysis.py")
 
     args = {
-        "input": input_files[0],  # Process first file
+        "input_files": list(input_files),
+        "analysis_type": analysis_type,
         "material": material,
         "temperature": temperature
     }
