@@ -26,6 +26,7 @@ import pandas as pd
 import random
 
 from lib import nupack_engine as engine
+from lib.config_utils import flatten_config
 
 # ==============================================================================
 # Configuration
@@ -301,7 +302,7 @@ def run_sequence_design(
         ... )
     """
     # Setup configuration
-    config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
+    config = {**DEFAULT_CONFIG, **flatten_config(config, tool="design"), **kwargs}
 
     # Get target structure from input
     if input_file:

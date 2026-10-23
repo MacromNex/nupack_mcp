@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 
 from lib import nupack_engine as engine
+from lib.config_utils import flatten_config
 
 # ==============================================================================
 # Configuration
@@ -253,7 +254,7 @@ def run_energy_evaluation(
         ... )
     """
     # Setup configuration
-    config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
+    config = {**DEFAULT_CONFIG, **flatten_config(config, tool="energy"), **kwargs}
 
     # Get sequence and structure from input
     if input_file:

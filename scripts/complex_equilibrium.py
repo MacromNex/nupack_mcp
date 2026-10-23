@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 
 from lib import nupack_engine as engine
+from lib.config_utils import flatten_config
 import random
 
 # Optional plotting (graceful fallback if matplotlib unavailable)
@@ -231,7 +232,7 @@ def run_complex_equilibrium(
         ... )
     """
     # Setup configuration
-    config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
+    config = {**DEFAULT_CONFIG, **flatten_config(config, tool="equilibrium"), **kwargs}
 
     # Get strands from input
     if input_file:

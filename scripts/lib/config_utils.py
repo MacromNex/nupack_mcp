@@ -112,3 +112,50 @@ def get_nested_config(config: Dict[str, Any], key_path: str, default: Any = None
         return value
     except (KeyError, TypeError):
         return default
+
+# Sections used by the shipped config files; their contents are lifted to
+# the top level so scripts can read config["material"] etc.
+_FLAT_SECTIONS = {
+    "model", "analysis", "prediction", "design", "optimization",
+    "defaults", "global_settings", "output",
+}
+
+# Documentation/metadata or mock-era sections that must not be merged.
+_FLAT_SKIP = {
+    "_description", "_source", "_version", "file_paths", "output_settings",
+    "parameters", "analysis_defaults",
+}
+
+
+def flatten_config(config: Optional[Dict[str, Any]] = None,
+                   tool: Optional[str] = None) -> Dict[str, Any]:
+    """Flatten a shipped nested config into the keys the scripts read.
+
+    ``configs/*.json`` nest values under ``model`` / ``analysis`` /
+    ``prediction`` / ``design`` / ``defaults`` (and ``default_config.json``
+    under ``global_settings`` / ``analysis_defaults``). The scripts merge
+    configs shallowly and read top-level keys, so nested values used to be
+    ignored. This lifts the recognised sections to the top level, merges
+    ``analysis_defaults[tool]`` when ``tool`` is given, and drops
+    documentation/mock-era sections. ``temp_scan_range`` is normalised to
+    ``temp_range`` for older docs.
+    """
+    if not config:
+        return {}
+
+    flat: Dict[str, Any] = {}
+    for key, value in config.items():
+        if key == "analysis_defaults":
+            if tool and isinstance(value, dict) and isinstance(value.get(tool), dict):
+                flat.update(value[tool])
+            continue
+        if key in _FLAT_SKIP or key.startswith("_"):
+            continue
+        if key in _FLAT_SECTIONS and isinstance(value, dict):
+            flat.update(value)
+            continue
+        flat[key] = value
+
+    if "temp_scan_range" in flat and "temp_range" not in flat:
+        flat["temp_range"] = flat.pop("temp_scan_range")
+    return flat

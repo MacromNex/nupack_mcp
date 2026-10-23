@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 
 from lib import nupack_engine as engine
+from lib.config_utils import flatten_config
 
 # ==============================================================================
 # Configuration
@@ -159,7 +160,7 @@ def run_thermodynamic_analysis(
         ... )
     """
     # Setup configuration
-    config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
+    config = {**DEFAULT_CONFIG, **flatten_config(config, tool="thermodynamic"), **kwargs}
 
     # Get sequences from input
     if input_file:
