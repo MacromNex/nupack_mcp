@@ -54,14 +54,26 @@ def resolve_material(material: Optional[str] = None,
     return _MATERIAL_ALIASES.get(name.upper(), name.lower())
 
 
+#: NUPACK 4.1.0.1 ships rna99/rna99-nupack3 tables without the dH entries
+#: needed for temperature extrapolation; they only load at exactly 37 C.
+_RNA99_SETS = {"rna99", "rna99-nupack3"}
+
+
 def make_model(material: str = "DNA",
                temperature: float = 37.0,
                parameter_file: Optional[Any] = None,
                sodium: float = 1.0,
                magnesium: float = 0.0) -> "nupack.Model":
     """Build a NUPACK model for the requested material and temperature."""
+    material_name = resolve_material(material, parameter_file)
+    if material_name in _RNA99_SETS and abs(float(temperature) - 37.0) > 1e-9:
+        raise ValueError(
+            f"NUPACK 4.1.0.1's {material_name} parameter set only supports "
+            f"37.0 C (its table has no dH entries); requested {temperature} C. "
+            "Use material rna95/rna06 or run at 37 C."
+        )
     return nupack.Model(
-        material=resolve_material(material, parameter_file),
+        material=material_name,
         celsius=float(temperature),
         sodium=float(sodium),
         magnesium=float(magnesium),
