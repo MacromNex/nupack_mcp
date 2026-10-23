@@ -44,6 +44,7 @@ DEFAULT_CONFIG = {
     "max_complex_size": 2,
     "thermal_scan": False,
     "temp_range": [25, 75, 5],  # start, stop, step
+    "stoichiometry_scan": False,
     "stoichiometry_ratios": [0.1, 0.5, 1.0, 2.0, 10.0]
 }
 
@@ -96,33 +97,31 @@ class Complex:
 def enumerate_possible_complexes(strands: List[Strand], max_complex_size: int = 2,
                                  material: str = "DNA",
                                  temperature: float = 37.0) -> List[Complex]:
-    """Enumerate strand complexes (structures/energies computed by NUPACK)."""
+    """Enumerate every strand multiset up to ``max_complex_size``."""
+    from itertools import combinations_with_replacement
+
+    unique = list(dict.fromkeys(strands))
     complexes = []
-
-    for strand in strands:
-        complexes.append(Complex([strand], [1], material, temperature))
-
-    if max_complex_size > 1:
-        for strand in strands:
-            complexes.append(Complex([strand], [2], material, temperature))
-        for i, strand1 in enumerate(strands):
-            for strand2 in strands[i + 1:]:
-                complexes.append(Complex([strand1, strand2], [1, 1], material, temperature))
-
+    for size in range(1, int(max_complex_size) + 1):
+        for combo in combinations_with_replacement(unique, size):
+            stoichiometry = [combo.count(strand) for strand in unique]
+            complexes.append(Complex(unique, stoichiometry, material, temperature))
     return complexes
+
 
 def calculate_equilibrium_concentrations(strands: List[Strand],
                                        complexes: List[Complex],
                                        total_concentrations: List[float],
                                        temperature: float = 37.0,
-                                       material: str = "DNA") -> Dict[str, float]:
+                                       material: str = "DNA",
+                                       max_complex_size: int = 2) -> Dict[str, float]:
     """Equilibrium concentrations from NUPACK tube_analysis()."""
     analysis = engine.tube_analysis(
         [strand.sequence for strand in strands],
         total_concentrations,
         material=material,
         temperature=temperature,
-        max_complex_size=2,
+        max_complex_size=max_complex_size,
     )
     by_composition = {
         tuple(sorted(entry["strand_sequences"])): entry["concentration"]
@@ -139,15 +138,17 @@ def calculate_equilibrium_concentrations(strands: List[Strand],
 def perform_thermal_analysis(strands: List[Strand],
                            concentrations: List[float],
                            temp_range: List[int] = [25, 75, 5],
-                           material: str = "DNA") -> pd.DataFrame:
+                           material: str = "DNA",
+                           max_complex_size: int = 2) -> pd.DataFrame:
     """Perform thermal stability analysis"""
     temperatures = np.arange(*temp_range)
     results = []
 
     for temp in temperatures:
-        complexes = enumerate_possible_complexes(strands, material=material, temperature=float(temp))
+        complexes = enumerate_possible_complexes(
+            strands, max_complex_size, material=material, temperature=float(temp))
         eq_conc = calculate_equilibrium_concentrations(
-            strands, complexes, concentrations, float(temp), material)
+            strands, complexes, concentrations, float(temp), material, max_complex_size)
 
         for complex_name, conc in eq_conc.items():
             # Find complex object
@@ -165,15 +166,17 @@ def perform_thermal_analysis(strands: List[Strand],
 
 def analyze_stoichiometry(strands: List[Strand],
                          ratios: List[float] = [0.1, 0.5, 1.0, 2.0, 10.0],
-                         material: str = "DNA") -> pd.DataFrame:
+                         material: str = "DNA",
+                         max_complex_size: int = 2) -> pd.DataFrame:
     """Analyze effect of stoichiometric ratios"""
     base_conc = 1e-6
     results = []
 
     for ratio in ratios:
         concentrations = [base_conc, base_conc * ratio]
-        complexes = enumerate_possible_complexes(strands, material=material)
-        eq_conc = calculate_equilibrium_concentrations(strands, complexes, concentrations, 37.0, material)
+        complexes = enumerate_possible_complexes(strands, max_complex_size, material=material)
+        eq_conc = calculate_equilibrium_concentrations(
+            strands, complexes, concentrations, 37.0, material, max_complex_size)
 
         # Find dominant complex
         dominant = max(eq_conc.items(), key=lambda x: x[1])
@@ -262,20 +265,22 @@ def run_complex_equilibrium(
     # Calculate equilibrium concentrations
     eq_concentrations = calculate_equilibrium_concentrations(
         strand_objects, complexes, concentrations,
-        config["temperature"], config["material"]
+        config["temperature"], config["material"], config["max_complex_size"]
     )
 
     # Thermal analysis if requested
     thermal_results = None
     if config["thermal_scan"]:
         thermal_results = perform_thermal_analysis(
-            strand_objects, concentrations, config["temp_range"], config["material"])
+            strand_objects, concentrations, config["temp_range"],
+            config["material"], config["max_complex_size"])
 
     # Stoichiometry analysis (if multiple strands)
     stoich_results = None
-    if len(strand_objects) >= 2:
+    if config["stoichiometry_scan"] and len(strand_objects) >= 2:
         stoich_results = analyze_stoichiometry(
-            strand_objects, config["stoichiometry_ratios"], config["material"])
+            strand_objects, config["stoichiometry_ratios"],
+            config["material"], config["max_complex_size"])
 
     # Prepare complex results
     complex_results = []
