@@ -24,6 +24,8 @@ import json
 import numpy as np
 import pandas as pd
 
+from lib import nupack_engine as engine
+
 # ==============================================================================
 # Configuration
 # ==============================================================================
@@ -56,58 +58,68 @@ class NucleicAcidSequence:
 # Core Functions
 # ==============================================================================
 def calculate_partition_function(sequence: NucleicAcidSequence, model: SequenceModel) -> tuple:
-    """
-    Calculate partition function and free energy for a sequence.
-    Simplified from NUPACK pfunc() functionality.
-    """
-    # Mock calculations based on sequence composition
-    gc_content = sum(1 for base in sequence.sequence if base in ['G', 'C']) / sequence.length
-
-    # Simple approximation for demonstration
-    free_energy = -1.5 * sequence.length * gc_content - 2.1 * sequence.length * (1 - gc_content)
-    partition_function = np.exp(-free_energy / (0.0019872 * (model.temperature + 273.15)))
-
-    return partition_function, free_energy
+    """Partition function and ensemble free energy from NUPACK pfunc()."""
+    nupack_model = engine.make_model(model.material, model.temperature, model.parameter_file)
+    return engine.pfunc(sequence.sequence, nupack_model)
 
 def calculate_concentration_analysis(sequences: List[NucleicAcidSequence],
                                    model: SequenceModel,
                                    total_concentration: float = 1e-6) -> Dict[str, Any]:
-    """Calculate complex concentration distribution"""
+    """Equilibrium concentration of each free strand, from NUPACK tube analysis."""
+    if not sequences:
+        return {}
+
+    per_strand = float(total_concentration) / len(sequences)
+    nupack_model = engine.make_model(model.material, model.temperature, model.parameter_file)
+    equilibrium = engine.tube_analysis(
+        [seq.sequence for seq in sequences],
+        [per_strand] * len(sequences),
+        material=model.material,
+        temperature=model.temperature,
+        max_complex_size=2,
+    )
+
+    # Map each strand's monomer complex (e.g. "(s0)") to its concentration.
+    monomers = {
+        complex_["strands"][0]: complex_["concentration"]
+        for complex_ in equilibrium["complexes"]
+        if len(complex_["strands"]) == 1
+    }
+
     results = {}
     for i, seq in enumerate(sequences):
-        # Simple mock: assume equal distribution for demonstration
-        fraction = 1.0 / len(sequences)
-        concentration = total_concentration * fraction
-
-        pfunc, free_energy = calculate_partition_function(seq, model)
-
+        partition_function, free_energy = engine.pfunc(seq.sequence, nupack_model)
         results[f"complex_{i+1}"] = {
             'sequence': seq.sequence,
-            'concentration': concentration,
+            'concentration': monomers.get(f"s{i}", per_strand),
             'free_energy': free_energy,
-            'partition_function': pfunc
+            'partition_function': partition_function,
         }
 
     return results
 
 def perform_temperature_scan(sequences: List[NucleicAcidSequence],
-                           temp_range: List[int] = [25, 65, 5]) -> pd.DataFrame:
-    """Perform temperature scan analysis"""
+                           temp_range: List[int] = None,
+                           material: str = "DNA",
+                           parameter_file: str = None) -> pd.DataFrame:
+    """Run NUPACK pfunc() at every temperature in ``temp_range``."""
+    temp_range = temp_range or DEFAULT_CONFIG["temp_range"]
     temperatures = np.arange(*temp_range)
     results = []
 
     for temp in temperatures:
-        model = SequenceModel(temperature=temp)
+        model = SequenceModel(material=material, temperature=float(temp),
+                              parameter_file=parameter_file)
 
         for i, seq in enumerate(sequences):
-            pfunc, free_energy = calculate_partition_function(seq, model)
+            partition_function, free_energy = calculate_partition_function(seq, model)
 
             results.append({
-                'temperature': temp,
+                'temperature': float(temp),
                 'sequence_id': i + 1,
                 'sequence': seq.sequence,
                 'free_energy': free_energy,
-                'partition_function': pfunc
+                'partition_function': partition_function
             })
 
     return pd.DataFrame(results)
@@ -193,7 +205,10 @@ def run_thermodynamic_analysis(
     # Temperature scan if requested
     temperature_scan_results = None
     if config["temp_scan"]:
-        temperature_scan_results = perform_temperature_scan(seq_objects, config["temp_range"])
+        temperature_scan_results = perform_temperature_scan(
+            seq_objects, config["temp_range"],
+            material=config["material"], parameter_file=config["parameter_file"]
+        )
 
     # Prepare output data
     output_data = {
