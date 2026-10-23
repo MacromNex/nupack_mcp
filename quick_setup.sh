@@ -17,12 +17,23 @@ if [ -z "$NUPACK_ZIP" ]; then
 fi
 [ -f "$NUPACK_ZIP" ] || NUPACK_ZIP=""
 
+# A prebuilt wheel may also be supplied directly (e.g. a Linux cp310 wheel).
+NUPACK_WHEEL="${NUPACK_WHEEL:-}"
+if [ -z "$NUPACK_WHEEL" ]; then
+    NUPACK_WHEEL="$(ls -1 nupack-4*.whl 2>/dev/null | head -n 1 || true)"
+fi
+[ -f "$NUPACK_WHEEL" ] || NUPACK_WHEEL=""
+
 # Use whichever python3 is available for stdlib-only zip inspection.
 SYS_PY="$(command -v python3 || command -v python)"
 
 # Pick the interpreter version the archive ships a wheel for, defaulting to 3.11.
-PY_VERSION="${PY_VERSION:-3.11}"
-if [ -n "$NUPACK_ZIP" ]; then
+PY_VERSION="${PY_VERSION:-3.10}"
+if [ -n "$NUPACK_WHEEL" ]; then
+    WHEEL_CP="$(basename "$NUPACK_WHEEL" | grep -o 'cp3[0-9][0-9]' | head -n 1 || true)"
+    [ -n "$WHEEL_CP" ] && PY_VERSION="${WHEEL_CP#cp}" && PY_VERSION="${PY_VERSION:0:1}.${PY_VERSION:1}"
+    echo "Found NUPACK wheel: $NUPACK_WHEEL (using Python $PY_VERSION)"
+elif [ -n "$NUPACK_ZIP" ]; then
     WHEEL_CP="$("$SYS_PY" - "$NUPACK_ZIP" <<'PYEOF' 2>/dev/null || true
 import re, sys, zipfile
 try:
@@ -55,7 +66,11 @@ fi
 ./env/bin/pip install fastmcp loguru
 
 # --- Install NUPACK 4 itself -------------------------------------------------
-if [ -n "$NUPACK_ZIP" ]; then
+if [ -n "$NUPACK_WHEEL" ]; then
+    echo "Installing NUPACK from $NUPACK_WHEEL"
+    ./env/bin/pip install "$NUPACK_WHEEL"
+    ./env/bin/python -c "import nupack; print('NUPACK', getattr(nupack, '__version__', 'installed'))"
+elif [ -n "$NUPACK_ZIP" ]; then
     EXTRACT_DIR="${NUPACK_EXTRACT_DIR:-repo/nupack}"
     echo "Extracting $NUPACK_ZIP -> $EXTRACT_DIR"
     mkdir -p "$EXTRACT_DIR"
@@ -80,7 +95,8 @@ else
     echo "  1. Register (free, non-commercial academic licence):"
     echo "     https://www.nupack.org/downloads"
     echo "  2. Download the NUPACK 4 archive for Linux."
-    echo "  3. Place it next to this script as nupack-4*.zip."
+    echo "  3. Place it next to this script as nupack-4*.zip"
+    echo "     (or a prebuilt wheel as nupack-4*.whl),"
     echo "  4. Re-run:  bash quick_setup.sh"
     echo "Until then the scripts run their built-in approximations, which are"
     echo "NOT NUPACK results."

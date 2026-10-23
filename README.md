@@ -19,15 +19,20 @@ The NUPACK MCP provides a comprehensive suite of tools for nucleic acid computat
 
 > **Implementation status — read this first**
 >
-> The NUPACK 4 library is **not bundled and not installed by default**. The
-> scripts under `scripts/` currently compute their answers with built-in
-> numpy/pandas approximations, not with NUPACK. Treat their numbers as
-> placeholders, **not** as NUPACK results.
+> The scripts under `scripts/` call the real **NUPACK 4** API
+> (`Model`, `Strand`, `Complex`, `Tube`, `mfe`, `pfunc`, `subopt`, `pairs`,
+> `structure_energy`, `tube_analysis`, `complex_design`). They do **not**
+> contain a numpy/pandas approximation fallback: if `nupack` cannot be
+> imported the scripts fail with an explicit error.
 >
-> To get real NUPACK output, install NUPACK 4 (free for non-commercial
-> academic use; registration required) and re-run `quick_setup.sh` — see
-> [Installation](#installation). Until then every thermodynamic value in
-> this document's examples reflects the approximation, not NUPACK.
+> `nupack` is **not bundled and not on PyPI**. Each fresh checkout must
+> install NUPACK 4 (free for non-commercial academic use) — see
+> [Installing NUPACK 4](#installing-nupack-4-required-for-real-results).
+> This workspace uses **NUPACK 4.1.0.1** in `./env` (Python 3.10).
+>
+> The five `examples/use_case_*.py` demos are still the older standalone
+> implementations and are pending migration; prefer `scripts/` and the MCP
+> tools for NUPACK-backed results.
 
 ### Features
 - **Thermodynamic Analysis**: Calculate partition functions, free energies, and temperature dependencies
@@ -89,10 +94,13 @@ NUPACK 4 is **not on PyPI** and is **not redistributed by this repository**.
 It is free for non-commercial academic use under its own licence.
 
 1. Register at <https://www.nupack.org/downloads> and accept the licence.
-2. Download the **NUPACK 4 archive for Linux**.
-3. Place it next to `quick_setup.sh` as `nupack-4*.zip` (or set
-   `NUPACK_ZIP=/path/to/archive.zip`).
-4. Re-run `bash quick_setup.sh`.
+2. Download the **NUPACK 4 archive for Linux**, or obtain a Linux wheel
+   (e.g. `nupack-4.1.0.1-cp310-cp310-linux_x86_64.whl`, the version used
+   here).
+3. Place it next to `quick_setup.sh` as `nupack-4*.zip` / `nupack-4*.whl`
+   (or set `NUPACK_ZIP=...` / `NUPACK_WHEEL=...`).
+4. Re-run `bash quick_setup.sh` (Python version follows the wheel's
+   `cp3XX` tag; this workspace uses 3.10).
 
 `quick_setup.sh` reads the wheel's `cp3XX` tag from the archive, creates `./env`
 with the matching Python version, extracts the archive into `repo/` (git-ignored)

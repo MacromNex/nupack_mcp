@@ -22,3 +22,4 @@ logs/
 test_results/
 nupack-4*.zip
 NUPACK-4*.zip
+nupack-4*.whl
