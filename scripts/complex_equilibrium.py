@@ -19,21 +19,14 @@ Example:
 # ==============================================================================
 import argparse
 from pathlib import Path
-from typing import Union, Optional, Dict, Any, List, Tuple
+from typing import Union, Optional, Dict, Any, List
 import json
 import numpy as np
 import pandas as pd
 
 from lib import nupack_engine as engine
 from lib.config_utils import flatten_config
-import random
 
-# Optional plotting (graceful fallback if matplotlib unavailable)
-try:
-    import matplotlib.pyplot as plt
-    PLOTTING_AVAILABLE = True
-except ImportError:
-    PLOTTING_AVAILABLE = False
 
 # ==============================================================================
 # Configuration

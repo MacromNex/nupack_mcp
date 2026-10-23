@@ -193,7 +193,7 @@ def run_thermodynamic_analysis(
             'sequence': seq.sequence,
             'length': seq.length,
             'free_energy_kcal_mol': round(free_energy, 3),
-            'partition_function': f"{pfunc:.2e}",
+            'partition_function': float(pfunc),
             'temperature': config["temperature"]
         }
         individual_results.append(result)

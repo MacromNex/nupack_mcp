@@ -905,33 +905,33 @@ mamba run -p ./env python examples/use_case_5_energy_evaluation.py \
 **Purpose**: Predict secondary structures and analyze structural ensembles
 
 **Features**:
-- Minimum Free Energy (MFE) structure prediction
-- Suboptimal structure enumeration
-- Base pair probability matrices
-- Structure visualization
-- Ensemble analysis
+- NUPACK MFE structure prediction
+- NUPACK suboptimal structure enumeration
+- NUPACK base-pair probability matrix
+- Ensemble free energy
 
 **Key Parameters**:
 - `--sequence`: Single sequence to analyze
-- `--sequences-file`: File with multiple sequences
+- `--input-file`: File containing one sequence
 - `--energy-gap`: Energy gap for suboptimal structures (kcal/mol)
+- `--max-suboptimal`: Maximum number of suboptimal structures
+- `--probability-threshold`: Minimum pair probability to report
 
 ### 3. Sequence Design (`use_case_3_sequence_design.py`)
 
 **Purpose**: Design sequences for target secondary structures
 
 **Features**:
-- Target structure design
-- Multi-objective optimization
-- Design constraint checking
-- Mutation effect analysis
-- Base pairing optimization
+- NUPACK target-structure design
+- GC-content targeting
+- Fixed-base / forbidden-substring constraints
+- Ensemble-defect scoring
 
 **Key Parameters**:
 - `--target-structure`: Target structure in dot-bracket notation
-- `--target-structures`: Multiple targets for multi-objective design
-- `--sequence`: Starting sequence for mutation analysis
-- `--constraints`: JSON file with design constraints
+- `--num-designs`: Number of designs
+- `--gc-content`: Target GC fraction (0.0-1.0)
+- `--constraints`: Constraint JSON file/string or an N-pattern
 
 ### 4. Complex Equilibrium (`use_case_4_complex_equilibrium.py`)
 
@@ -941,32 +941,35 @@ mamba run -p ./env python examples/use_case_5_energy_evaluation.py \
 - Multi-strand complex analysis
 - Competitive binding studies
 - Thermal stability analysis
-- Titration experiment simulation
-- Complex distribution calculation
+- Stoichiometric ratio scan
+- NUPACK complex distribution calculation
 
 **Key Parameters**:
 - `--strands`: Multiple strand sequences
+- `--input-file`: File with one strand per line
 - `--concentrations`: Initial concentrations (M)
 - `--thermal-scan`: Enable thermal stability analysis
-- `--titration`: Enable titration analysis
+- `--stoichiometry-scan`: Enable stoichiometric ratio analysis
+- `--max-complex-size`: Maximum number of strands per complex
 
 ### 5. Energy Evaluation (`use_case_5_energy_evaluation.py`)
 
 **Purpose**: Evaluate and analyze structure energies
 
 **Features**:
-- Structure energy calculation
-- Energy landscape analysis
-- Parameter sensitivity studies
-- Energy decomposition
-- Structure comparison
+- NUPACK structure energy calculation
+- Energy landscape analysis (suboptimal structures)
+- Na+ sensitivity analysis
+- Structural decomposition
 
 **Key Parameters**:
 - `--sequence`: Sequence to analyze
 - `--structure`: Structure in dot-bracket notation
-- `--structures-file`: File with multiple structure/sequence pairs
+- `--input-file`: File with sequence then structure
 - `--landscape`: Enable energy landscape scanning
-- `--sensitivity`: Enable parameter sensitivity analysis
+- `--landscape-size`: Number of structures in the landscape
+- `--sensitivity`: Enable Na+ sensitivity analysis
+- `--temperature-analysis`: Enable temperature dependence analysis
 
 ## Development Notes
 

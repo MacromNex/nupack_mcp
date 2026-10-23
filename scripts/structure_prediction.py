@@ -22,7 +22,6 @@ from pathlib import Path
 from typing import Union, Optional, Dict, Any, List, Tuple
 import json
 import numpy as np
-import pandas as pd
 
 from lib import nupack_engine as engine
 from lib.config_utils import flatten_config

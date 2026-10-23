@@ -5,7 +5,7 @@ These are extracted and simplified from common patterns across all scripts.
 """
 
 from pathlib import Path
-from typing import Union, Any, List
+from typing import Union, List
 import json
 
 
