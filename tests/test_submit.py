@@ -48,6 +48,7 @@ def test_submit_api():
         print(f"❌ Job status: {status['status']}")
         if 'error' in status:
             print(f"   Error: {status['error']}")
+        raise RuntimeError(f"job did not complete: {status}")
 
     # Get job log
     log = job_manager.get_job_log(job_id, tail=5)
@@ -67,3 +68,4 @@ if __name__ == "__main__":
         print(f"\n❌ Test failed: {e}")
         import traceback
         traceback.print_exc()
+        sys.exit(1)

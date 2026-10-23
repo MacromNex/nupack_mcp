@@ -32,7 +32,7 @@ def test_direct_functions():
         material="RNA",
         energy_gap=3.0
     )
-    print(f"✅ Structure: MFE energy = {result.get('mfe_structure', {}).get('energy', 'N/A')} kcal/mol")
+    print(f"✅ Structure: MFE energy = {result.get('mfe_structure', {}).get('energy_kcal_mol', 'N/A')} kcal/mol")
 
     # Test sequence design
     print("\nTesting sequence design directly...")
@@ -61,3 +61,4 @@ if __name__ == "__main__":
         print(f"\n❌ Test failed: {e}")
         import traceback
         traceback.print_exc()
+        sys.exit(1)

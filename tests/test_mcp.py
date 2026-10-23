@@ -1,88 +1,62 @@
 #!/usr/bin/env python3
-"""
-Test script for NUPACK MCP server
-"""
+"""Exercise the FastMCP tools through mcp.call_tool (async in FastMCP 4)."""
 
+import asyncio
+import json
 import sys
 from pathlib import Path
+
 _REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO / "src"))
 sys.path.insert(0, str(_REPO / "scripts"))
 
-def test_sync_tools():
-    """Test synchronous MCP tools"""
-    from server import mcp
+from server import mcp  # noqa: E402
 
-    print("Testing thermodynamic analysis...")
-    result = mcp.call_tool(
-        "analyze_thermodynamics",
-        {
-            "sequences": ["ATCGATCGATCG", "GGCCAATTCCGG"],
-            "material": "DNA",
-            "temperature": 37.0
-        }
-    )
-    print(f"Thermodynamics result: {result['status']}")
 
-    print("\nTesting structure prediction...")
-    result = mcp.call_tool(
-        "predict_structure",
-        {
-            "sequence": "GGCCAATTCCGG",
-            "material": "RNA",
-            "energy_gap": 3.0
-        }
-    )
-    print(f"Structure prediction result: {result['status']}")
+def call(name, arguments):
+    result = asyncio.run(mcp.call_tool(name, arguments))
+    if getattr(result, "is_error", False):
+        raise RuntimeError(f"{name} returned an error: {result.content}")
+    if getattr(result, "structured_content", None):
+        return result.structured_content
+    return json.loads(result.content[0].text)
 
-    print("\nTesting sequence design...")
-    result = mcp.call_tool(
-        "design_sequence",
-        {
-            "target_structure": "((((....))))",
-            "material": "DNA",
-            "num_designs": 3
-        }
-    )
-    print(f"Sequence design result: {result['status']}")
 
-    print("\nAll sync tests passed!")
+def main() -> int:
+    checks = [
+        ("analyze_thermodynamics", {"sequences": ["ATCGATCGATCG", "GGCCAATTCCGG"], "material": "DNA", "temperature": 37.0}),
+        ("predict_structure", {"sequence": "GGCCAATTCCGG", "material": "RNA", "energy_gap": 3.0}),
+        ("design_sequence", {"target_structure": "((((....))))", "material": "DNA", "num_designs": 3}),
+    ]
+    failures = 0
+    for name, arguments in checks:
+        try:
+            result = call(name, arguments)
+            assert result.get("status") == "success", result
+            print(f"✅ {name}: success")
+        except Exception as exc:  # noqa: BLE001
+            failures += 1
+            print(f"❌ {name}: {type(exc).__name__}: {exc}")
 
-def test_job_management():
-    """Test job submission and management"""
-    from server import mcp
+    try:
+        submitted = call("submit_thermodynamics_analysis", {"sequences": ["ATCGATCGATCG"], "material": "DNA"})
+        assert submitted.get("status") == "submitted", submitted
+        job_id = submitted["job_id"]
+        for _ in range(20):
+            status = call("get_job_status", {"job_id": job_id})
+            if status["status"] in ("completed", "failed"):
+                break
+            asyncio.run(asyncio.sleep(0.5))
+        assert status["status"] == "completed", status
+        assert call("list_jobs", {})["total"] >= 1
+        print(f"✅ job management: {job_id} completed")
+    except Exception as exc:  # noqa: BLE001
+        failures += 1
+        print(f"❌ job management: {type(exc).__name__}: {exc}")
 
-    print("\nTesting job submission...")
-    result = mcp.call_tool(
-        "submit_thermodynamics_analysis",
-        {
-            "sequences": ["ATCGATCGATCG"],
-            "material": "DNA",
-            "job_name": "test_job"
-        }
-    )
-    print(f"Job submission result: {result['status']}")
+    print(f"🏁 {'All' if not failures else failures} MCP checks {'passed' if not failures else 'failed'}")
+    return 1 if failures else 0
 
-    if result["status"] == "submitted":
-        job_id = result["job_id"]
-        print(f"Job ID: {job_id}")
-
-        # Check job status
-        status_result = mcp.call_tool("get_job_status", {"job_id": job_id})
-        print(f"Job status: {status_result}")
-
-        # List jobs
-        jobs_result = mcp.call_tool("list_jobs", {})
-        print(f"Jobs list: {jobs_result}")
-
-    print("\nJob management tests passed!")
 
 if __name__ == "__main__":
-    try:
-        test_sync_tools()
-        test_job_management()
-        print("\n✅ All tests passed!")
-    except Exception as e:
-        print(f"\n❌ Test failed: {e}")
-        import traceback
-        traceback.print_exc()
+    sys.exit(main())

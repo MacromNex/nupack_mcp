@@ -16,6 +16,7 @@ def test_mcp_tools():
     """Test MCP tools directly."""
     print("🧪 Testing NUPACK MCP Tools Directly")
     print("=" * 50)
+    failures = []
 
     # Test 1: analyze_thermodynamics
     print("📊 Test 1: analyze_thermodynamics")
@@ -29,8 +30,9 @@ def test_mcp_tools():
         print(f"✅ Result status: {result.get('status', 'unknown')}")
         print(f"   Keys returned: {list(result.keys())}")
         if result.get("status") == "success":
-            print(f"   Sequences analyzed: {result.get('num_sequences', 'unknown')}")
+            print(f"   Sequences analyzed: {len(result.get('individual_results', []))}")
     except Exception as e:
+        failures.append(f"{type(e).__name__}: {e}")
         print(f"❌ Error: {e}")
 
     print()
@@ -49,6 +51,7 @@ def test_mcp_tools():
         if result.get("status") == "success":
             print(f"   MFE structure: {result.get('mfe_structure', 'unknown')}")
     except Exception as e:
+        failures.append(f"{type(e).__name__}: {e}")
         print(f"❌ Error: {e}")
 
     print()
@@ -67,6 +70,7 @@ def test_mcp_tools():
         if result.get("status") == "success":
             print(f"   Number of designs: {len(result.get('designs', []))}")
     except Exception as e:
+        failures.append(f"{type(e).__name__}: {e}")
         print(f"❌ Error: {e}")
 
     print()
@@ -83,6 +87,7 @@ def test_mcp_tools():
         print(f"✅ Result status: {result.get('status', 'unknown')}")
         print(f"   Keys returned: {list(result.keys())}")
     except Exception as e:
+        failures.append(f"{type(e).__name__}: {e}")
         print(f"❌ Error: {e}")
 
     print()
@@ -102,6 +107,7 @@ def test_mcp_tools():
         print(f"✅ Result status: {result.get('status', 'unknown')}")
         print(f"   Keys returned: {list(result.keys())}")
     except Exception as e:
+        failures.append(f"{type(e).__name__}: {e}")
         print(f"❌ Error: {e}")
 
     print()
@@ -131,10 +137,12 @@ def test_mcp_tools():
             print(f"✅ Jobs list: {len(jobs_result.get('jobs', []))} jobs")
 
     except Exception as e:
+        failures.append(f"{type(e).__name__}: {e}")
         print(f"❌ Error: {e}")
 
     print("\n" + "=" * 50)
-    print("🏁 Direct MCP testing completed")
+    print(f"🏁 Direct MCP testing completed ({len(failures)} failures)")
+    return failures
 
 if __name__ == "__main__":
-    test_mcp_tools()
+    sys.exit(1 if test_mcp_tools() else 0)

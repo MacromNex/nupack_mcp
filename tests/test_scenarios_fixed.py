@@ -123,7 +123,7 @@ def scenario_5_end_to_end_workflow():
 
             energy_data = energy_result["structure_energy"]
             if isinstance(energy_data, dict):
-                mfe = energy_data.get("mfe", "unknown")
+                mfe = energy_data.get("total_energy_kcal_mol", "unknown")
             else:
                 mfe = "calculated"
 
