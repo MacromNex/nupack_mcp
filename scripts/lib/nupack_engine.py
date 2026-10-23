@@ -84,6 +84,12 @@ def mfe(sequence: str, model: "nupack.Model") -> "nupack.StructureEnergy":
     return nupack.mfe([seq], model=model)[0]
 
 
+def mfe_complex(sequences: Sequence[str], model: "nupack.Model") -> "nupack.StructureEnergy":
+    """Minimum-free-energy structure for a (possibly multi-strand) complex."""
+    normalized = [normalize_sequence(seq, model.material) for seq in sequences]
+    return nupack.mfe(normalized, model=model)[0]
+
+
 def pfunc(sequence: str, model: "nupack.Model") -> Tuple[float, float]:
     """Partition function and ensemble free energy (kcal/mol)."""
     seq = normalize_sequence(sequence, model.material)

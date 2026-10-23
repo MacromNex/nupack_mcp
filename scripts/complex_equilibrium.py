@@ -23,6 +23,8 @@ from typing import Union, Optional, Dict, Any, List, Tuple
 import json
 import numpy as np
 import pandas as pd
+
+from lib import nupack_engine as engine
 import random
 
 # Optional plotting (graceful fallback if matplotlib unavailable)
@@ -57,12 +59,26 @@ class Strand:
 
 class Complex:
     """Multi-strand complex"""
-    def __init__(self, strands: List[Strand], stoichiometry: List[int]):
+    def __init__(self, strands: List[Strand], stoichiometry: List[int],
+                 material: str = "DNA", temperature: float = 37.0):
         self.strands = strands
         self.stoichiometry = stoichiometry
+        self.material = material
+        self.temperature = temperature
         self.name = self._generate_name()
-        self.structure = self._predict_structure()
-        self.free_energy = self._calculate_free_energy()
+        self._mfe = self._compute_mfe()
+        self.structure = str(self._mfe.structure)
+        self.free_energy = float(self._mfe.energy)
+
+    def _sequences(self) -> List[str]:
+        sequences = []
+        for strand, count in zip(self.strands, self.stoichiometry):
+            sequences.extend([strand.sequence] * count)
+        return sequences
+
+    def _compute_mfe(self):
+        nupack_model = engine.make_model(self.material, self.temperature)
+        return engine.mfe_complex(self._sequences(), nupack_model)
 
     def _generate_name(self) -> str:
         """Generate complex name from stoichiometry"""
@@ -74,142 +90,64 @@ class Complex:
                 components.append(strand.name)
         return "+".join(components)
 
-    def _predict_structure(self) -> str:
-        """Predict structure for multi-strand complex"""
-        total_length = sum(s.length * count for s, count in zip(self.strands, self.stoichiometry))
-
-        # Simple mock structure prediction
-        if len(self.strands) == 1:
-            # Single strand - can form hairpin
-            sequence = self.strands[0].sequence
-            structure = self._simple_hairpin_structure(sequence)
-        else:
-            # Multi-strand - assume duplex or complex interactions
-            structure = self._multi_strand_structure()
-
-        return structure
-
-    def _simple_hairpin_structure(self, sequence: str) -> str:
-        """Generate simple hairpin structure"""
-        n = len(sequence)
-        structure = ['.'] * n
-
-        # Create simple hairpin in the middle
-        if n >= 8:
-            start = n // 4
-            end = 3 * n // 4
-            stem_length = min(3, (end - start) // 2)
-
-            for i in range(stem_length):
-                structure[start + i] = '('
-                structure[end - i - 1] = ')'
-
-        return ''.join(structure)
-
-    def _multi_strand_structure(self) -> str:
-        """Generate structure for multi-strand complex"""
-        structures = []
-        for strand, count in zip(self.strands, self.stoichiometry):
-            for _ in range(count):
-                # Simple duplex-like structure
-                n = strand.length
-                if len(structures) == 0:
-                    # First strand - opening brackets
-                    structures.append('(' * n)
-                else:
-                    # Subsequent strands - closing brackets
-                    structures.append(')' * n)
-
-        return '+'.join(structures)
-
-    def _calculate_free_energy(self) -> float:
-        """Calculate approximate free energy"""
-        # Mock energy calculation based on sequence properties
-        total_length = sum(s.length * count for s, count in zip(self.strands, self.stoichiometry))
-
-        # Approximate energy based on composition and interactions
-        energy = -2.1 * total_length  # Base stacking
-
-        # Bonus for complementary interactions (mock)
-        if len(self.strands) > 1:
-            energy -= 5.0 * len(self.strands)  # Intermolecular interactions
-
-        # Penalty for loop regions
-        loops = self.structure.count('.')
-        energy += 0.5 * loops
-
-        return energy
-
 # ==============================================================================
 # Core Functions
 # ==============================================================================
-def enumerate_possible_complexes(strands: List[Strand], max_complex_size: int = 2) -> List[Complex]:
-    """
-    Enumerate all possible complexes from given strands.
-    Simplified from NUPACK complex enumeration.
-    """
+def enumerate_possible_complexes(strands: List[Strand], max_complex_size: int = 2,
+                                 material: str = "DNA",
+                                 temperature: float = 37.0) -> List[Complex]:
+    """Enumerate strand complexes (structures/energies computed by NUPACK)."""
     complexes = []
 
-    # Single-strand complexes
     for strand in strands:
-        complex_obj = Complex([strand], [1])
-        complexes.append(complex_obj)
+        complexes.append(Complex([strand], [1], material, temperature))
 
-    # Multi-strand complexes
     if max_complex_size > 1:
-        # Homo-dimers
         for strand in strands:
-            if max_complex_size >= 2:
-                complex_obj = Complex([strand], [2])
-                complexes.append(complex_obj)
-
-        # Hetero-dimers
+            complexes.append(Complex([strand], [2], material, temperature))
         for i, strand1 in enumerate(strands):
-            for j, strand2 in enumerate(strands[i+1:], i+1):
-                complex_obj = Complex([strand1, strand2], [1, 1])
-                complexes.append(complex_obj)
+            for strand2 in strands[i + 1:]:
+                complexes.append(Complex([strand1, strand2], [1, 1], material, temperature))
 
     return complexes
 
-def calculate_equilibrium_concentrations(complexes: List[Complex],
+def calculate_equilibrium_concentrations(strands: List[Strand],
+                                       complexes: List[Complex],
                                        total_concentrations: List[float],
-                                       temperature: float = 37.0) -> Dict[str, float]:
-    """
-    Calculate equilibrium concentrations of complexes.
-    Simplified equilibrium calculation.
-    """
-    # Mock equilibrium calculation
-    # In real NUPACK, this would solve mass balance equations
+                                       temperature: float = 37.0,
+                                       material: str = "DNA") -> Dict[str, float]:
+    """Equilibrium concentrations from NUPACK tube_analysis()."""
+    analysis = engine.tube_analysis(
+        [strand.sequence for strand in strands],
+        total_concentrations,
+        material=material,
+        temperature=temperature,
+        max_complex_size=2,
+    )
+    by_composition = {
+        tuple(sorted(entry["strand_sequences"])): entry["concentration"]
+        for entry in analysis["complexes"]
+    }
 
-    equilibrium_conc = {}
-    total_conc = sum(total_concentrations)
+    equilibrium = {}
+    for complex_obj in complexes:
+        key = tuple(sorted(complex_obj._sequences()))
+        equilibrium[complex_obj.name] = float(by_composition.get(key, 0.0))
+    return equilibrium
 
-    # Simple partition based on stability (lower energy = higher concentration)
-    energies = [complex_obj.free_energy for complex_obj in complexes]
-    min_energy = min(energies)
-
-    # Boltzmann-like distribution
-    RT = 0.0019872 * (temperature + 273.15)  # kcal/mol
-    partition_functions = [np.exp(-(e - min_energy) / RT) for e in energies]
-    total_partition = sum(partition_functions)
-
-    for complex_obj, pf in zip(complexes, partition_functions):
-        fraction = pf / total_partition
-        concentration = total_conc * fraction * 0.5  # Mock adjustment
-        equilibrium_conc[complex_obj.name] = concentration
-
-    return equilibrium_conc
 
 def perform_thermal_analysis(strands: List[Strand],
                            concentrations: List[float],
-                           temp_range: List[int] = [25, 75, 5]) -> pd.DataFrame:
+                           temp_range: List[int] = [25, 75, 5],
+                           material: str = "DNA") -> pd.DataFrame:
     """Perform thermal stability analysis"""
     temperatures = np.arange(*temp_range)
     results = []
 
     for temp in temperatures:
-        complexes = enumerate_possible_complexes(strands)
-        eq_conc = calculate_equilibrium_concentrations(complexes, concentrations, temp)
+        complexes = enumerate_possible_complexes(strands, material=material, temperature=float(temp))
+        eq_conc = calculate_equilibrium_concentrations(
+            strands, complexes, concentrations, float(temp), material)
 
         for complex_name, conc in eq_conc.items():
             # Find complex object
@@ -226,15 +164,16 @@ def perform_thermal_analysis(strands: List[Strand],
     return pd.DataFrame(results)
 
 def analyze_stoichiometry(strands: List[Strand],
-                         ratios: List[float] = [0.1, 0.5, 1.0, 2.0, 10.0]) -> pd.DataFrame:
+                         ratios: List[float] = [0.1, 0.5, 1.0, 2.0, 10.0],
+                         material: str = "DNA") -> pd.DataFrame:
     """Analyze effect of stoichiometric ratios"""
     base_conc = 1e-6
     results = []
 
     for ratio in ratios:
         concentrations = [base_conc, base_conc * ratio]
-        complexes = enumerate_possible_complexes(strands)
-        eq_conc = calculate_equilibrium_concentrations(complexes, concentrations)
+        complexes = enumerate_possible_complexes(strands, material=material)
+        eq_conc = calculate_equilibrium_concentrations(strands, complexes, concentrations, 37.0, material)
 
         # Find dominant complex
         dominant = max(eq_conc.items(), key=lambda x: x[1])
@@ -315,22 +254,28 @@ def run_complex_equilibrium(
     strand_objects = [Strand(seq, f"strand_{i+1}") for i, seq in enumerate(strands)]
 
     # Enumerate possible complexes
-    complexes = enumerate_possible_complexes(strand_objects, config["max_complex_size"])
+    complexes = enumerate_possible_complexes(
+        strand_objects, config["max_complex_size"],
+        material=config["material"], temperature=config["temperature"]
+    )
 
     # Calculate equilibrium concentrations
     eq_concentrations = calculate_equilibrium_concentrations(
-        complexes, concentrations, config["temperature"]
+        strand_objects, complexes, concentrations,
+        config["temperature"], config["material"]
     )
 
     # Thermal analysis if requested
     thermal_results = None
     if config["thermal_scan"]:
-        thermal_results = perform_thermal_analysis(strand_objects, concentrations, config["temp_range"])
+        thermal_results = perform_thermal_analysis(
+            strand_objects, concentrations, config["temp_range"], config["material"])
 
     # Stoichiometry analysis (if multiple strands)
     stoich_results = None
     if len(strand_objects) >= 2:
-        stoich_results = analyze_stoichiometry(strand_objects, config["stoichiometry_ratios"])
+        stoich_results = analyze_stoichiometry(
+            strand_objects, config["stoichiometry_ratios"], config["material"])
 
     # Prepare complex results
     complex_results = []
