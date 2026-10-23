@@ -1,3 +1,5 @@
+> **Historical document (2026-09 / 2026-10-08).** It describes the mock-era implementation and is kept for traceability. Since 2026-10-23 all five scripts call the real NUPACK 4.1.0.1 API; see `nupack-mcp-handoff-1008.md` and `nupack_mcp_work_report_20261008.md`.
+
 # Step 5: Scripts Extraction Report
 
 ## Extraction Information

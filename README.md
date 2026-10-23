@@ -11,7 +11,23 @@
 - [Using with Gemini CLI](#using-with-gemini-cli)
 - [Available Tools](#available-tools)
 - [Examples](#examples)
+- [Demo Data](#demo-data)
+- [Configuration Files](#configuration-files)
 - [Troubleshooting](#troubleshooting)
+- [Development](#development)
+- [Workflow Examples](#workflow-examples)
+- [Technical Details](#technical-details)
+- [Repository Analysis](#repository-analysis)
+- [Verified Examples](#verified-examples)
+- [Use Cases](#use-cases)
+- [Development Notes](#development-notes)
+- [Dependencies](#dependencies)
+- [Error Handling](#error-handling)
+- [Performance Considerations](#performance-considerations)
+- [Future Extensions](#future-extensions)
+- [References](#references)
+- [License](#license)
+- [Credits](#credits)
 
 ## Overview
 
@@ -520,10 +536,18 @@ The `examples/data/` directory contains sample data for testing:
 | `sequences/test_dna.txt` | Test DNA sequences (4 sequences, 13-27 nt) | thermodynamic_analysis, complex_equilibrium |
 | `sequences/test_rna.txt` | Test RNA sequences (4 sequences, 10-18 nt) | structure_prediction, energy_evaluation |
 | `structures/test_structure.txt` | Test secondary structures (dot-bracket) | sequence_design, energy_evaluation |
-| `parameters/dna04.json` | DNA thermodynamic parameters (Turner 2004) | All DNA analyses |
-| `parameters/rna99.json` | RNA thermodynamic parameters (Turner 1999) | All RNA analyses |
+| `parameters/dna04.json` | DNA thermodynamic parameters (Turner 2004) | All DNA analyses (default) |
+| `parameters/rna06.json` | RNA thermodynamic parameters (2006 model) | All RNA analyses (default) |
+| `parameters/rna95.json` | RNA thermodynamic parameters (1995 model) | Alternative RNA model |
+| `parameters/rna99.json` | RNA thermodynamic parameters (Turner 1999) | RNA **at 37 C only** (NUPACK 4.1.0.1 lacks dH) |
+| `parameters/*-nupack3.json` | NUPACK 3-compatible variants of the above | Legacy comparisons |
 
----
+### File Formats
+
+**Input Sequences**: Plain text, one sequence per line
+**Structures**: Dot-bracket notation (e.g., `(((...)))`)
+**Parameters**: JSON format with NUPACK thermodynamic data
+**Output**: JSON format with analysis results
 
 ## Configuration Files
 
@@ -531,11 +555,11 @@ The `configs/` directory contains configuration templates:
 
 | Config | Description | Parameters |
 |--------|-------------|------------|
-| `thermodynamic_analysis_config.json` | Thermodynamic analysis settings | `temperature`, `material`, `temp_scan_range` |
+| `thermodynamic_analysis_config.json` | Thermodynamic analysis settings | `temperature`, `material`, `temp_range` |
 | `structure_prediction_config.json` | Structure prediction settings | `energy_gap`, `max_suboptimal`, `probability_threshold` |
 | `sequence_design_config.json` | Sequence design settings | `num_designs`, `gc_content`, `constraints` |
 | `complex_equilibrium_config.json` | Complex equilibrium settings | `concentrations`, `thermal_scan`, `stoichiometry_scan` |
-| `energy_evaluation_config.json` | Energy evaluation settings | `landscape`, `sensitivity`, `temperature_analysis` |
+| `energy_evaluation_config.json` | Energy evaluation settings | `landscape_analysis`, `sensitivity_analysis`, `temperature_analysis` |
 | `default_config.json` | Global default settings | Common parameters across all tools |
 
 ### Config Example
@@ -638,6 +662,37 @@ python scripts/thermodynamic_analysis.py --help
 
 ---
 
+### Additional Issues
+
+#### Issue: `ModuleNotFoundError: No module named 'matplotlib'`
+Only occurs in a hand-built environment; `quick_setup.sh` installs matplotlib.
+```bash
+mamba install -p ./env matplotlib --yes
+```
+
+#### Issue: Environment activation fails
+`mamba activate ./env` may report "Shell not initialized". Use:
+```bash
+mamba run -p ./env python scripts/thermodynamic_analysis.py [args...]
+# or initialise the shell first
+eval "$(mamba shell hook --shell bash)"
+mamba activate ./env
+```
+
+#### Issue: Parameter file not found
+Run from the repository root and check that the file exists:
+```bash
+ls examples/data/parameters/
+python scripts/thermodynamic_analysis.py --parameter-file examples/data/parameters/dna04.json ...
+```
+
+### Performance Tips
+
+- Short sequences complete in well under a second
+- Use `--output` to save results for later analysis
+- `rna99` only supports 37 C in NUPACK 4.1.0.1; use `rna06` or `rna95` at other temperatures
+
+
 ## Development
 
 ### Running Tests
@@ -658,6 +713,9 @@ python tests/test_real_world_scenarios.py
 ```bash
 # Run MCP server in dev mode
 fastmcp dev src/server.py
+
+# Test with MCP inspector
+npx @anthropic/mcp-inspector src/server.py
 ```
 
 ### Adding New Tools
@@ -669,25 +727,6 @@ To add a new NUPACK tool:
 3. Add submit tool for long operations
 4. Create configuration file in `configs/`
 5. Add documentation and examples
-
----
-
-## License
-
-Based on the NUPACK nucleic acid analysis package. See original repository for licensing information.
-
-## Credits
-
-Based on [NUPACK](https://github.com/beliveau-lab/NUPACK) - Nucleic Acid Package for analysis and design.
-
-**Built with:**
-- FastMCP framework for MCP server functionality
-- NumPy, SciPy, Pandas for scientific computing
-- Mock implementations for demonstration and development
-
----
-
-**Integration Status:** ⚠️ Requires NUPACK 4 to be installed for real results; falls back to built-in approximations otherwise (see [Implementation status](#overview)).
 
 ## Workflow Examples
 
@@ -714,21 +753,6 @@ Use submit_batch_nucleic_acid_analysis with input_files ["file1.txt", "file2.txt
 → Processes all files in a single job
 ```
 
-## Development
-
-```bash
-# Run tests (from the repository root)
-python tests/test_direct.py
-python tests/test_submit.py
-python tests/run_integration_tests.py
-
-# Test server
-fastmcp dev src/server.py
-
-# Test with MCP inspector
-npx @anthropic/mcp-inspector src/server.py
-```
-
 ## Technical Details
 
 **Single Environment Approach**: Used because Python 3.10+ was available, which supports all required dependencies. This approach provides:
@@ -752,17 +776,15 @@ checkout (it is git-ignored and must be supplied locally).
 
 ### Installation Challenges
 
-Direct NUPACK installation was not feasible due to:
-1. Compilation requirements for the C++ backend
-2. Placeholder version strings in setup.py (`@PROJECT_VERSION@`)
-3. Complex build dependencies not available via pip/conda
+NUPACK 4 is now installed from a prebuilt Linux wheel; no C++ build is
+required. See [Installing NUPACK 4](#installing-nupack-4-required-for-real-results).
 
-### Mock Implementation Strategy
+### NUPACK Implementation Strategy
 
-Created comprehensive mock implementations that demonstrate:
-- Realistic NUPACK API patterns based on source code analysis
-- Authentic thermodynamic calculations using simplified models
-- Complete workflow examples for each major use case
+The scripts call NUPACK 4 directly:
+- `pfunc`, `mfe`, `subopt`, `pairs`, `structure_energy`, `tube_analysis`, `design`
+- Results are NUPACK free energies and structures, not approximations
+- Workflow examples exercise the same code paths as the MCP tools
 
 ## Verified Examples
 
@@ -946,47 +968,29 @@ mamba run -p ./env python examples/use_case_5_energy_evaluation.py \
 - `--landscape`: Enable energy landscape scanning
 - `--sensitivity`: Enable parameter sensitivity analysis
 
-## Demo Data
-
-### Parameter Files
-
-Located in `examples/data/parameters/`:
-
-- `dna04.json`: DNA thermodynamic parameters (2004 model)
-- `rna99.json`: RNA thermodynamic parameters (1999 model)
-- `rna22.json`: Updated RNA parameters (2022 model)
-
-These files contain nearest-neighbor thermodynamic parameters used in energy calculations.
-
-### File Formats
-
-**Input Sequences**: Plain text, one sequence per line
-**Structures**: Dot-bracket notation (e.g., `(((...)))`)
-**Parameters**: JSON format with thermodynamic data
-**Output**: JSON format with analysis results
-
 ## Development Notes
 
-### Mock Implementation Details
+### NUPACK Implementation Details
 
-The mock implementations provide realistic demonstrations of NUPACK functionality:
+The scripts call the installed NUPACK 4 API:
 
-1. **Thermodynamic Models**: Based on nearest-neighbor energy parameters
-2. **Structure Prediction**: Simplified complementary base pairing rules
-3. **Sequence Design**: Iterative optimization with scoring functions
-4. **Energy Calculations**: GC content and base pairing contributions
-5. **Statistical Analysis**: Proper ensemble averaging and probability calculations
+1. **Thermodynamic Models**: NUPACK `pfunc` + `tube_analysis`
+2. **Structure Prediction**: NUPACK `mfe` + `subopt` + `pairs`
+3. **Sequence Design**: NUPACK `design.complex_design`
+4. **Energy Calculations**: NUPACK `structure_energy`
+5. **Statistical Analysis**: NUPACK ensemble averages and pair probabilities
 
 ### API Patterns
 
-Mock implementations follow authentic NUPACK API patterns:
+Key NUPACK calls:
 
 ```python
-# NUPACK-style API usage
-model = MockModel(material='RNA', temperature=37.0)
-sequences = [MockSequence(seq) for seq in sequence_list]
-pfunc, free_energy = mock_pfunc(sequences, model)
-structures = mock_mfe(sequences, model)
+import nupack
+
+model = nupack.Model(material='rna06', celsius=37.0)
+pfunc, free_energy = nupack.pfunc(['GGGAAACCC'], model=model)
+mfe = nupack.mfe(['GGGAAACCC'], model=model)[0]
+print(mfe.structure, mfe.energy)
 ```
 
 ### Parameter Usage
@@ -1021,60 +1025,9 @@ The examples include comprehensive error handling for:
 - Temperature range validation
 - File I/O operations
 
-## Troubleshooting
-
-### Common Issues and Solutions
-
-#### Issue: ModuleNotFoundError: No module named 'matplotlib'
-**Symptoms**: UC-004 (Complex Equilibrium) fails with matplotlib import error
-
-**Solution**:
-```bash
-# Install matplotlib in the environment
-mamba install -p ./env matplotlib --yes
-# or if using conda
-conda install -p ./env matplotlib --yes
-```
-
-**Why this happens**: UC-004 requires matplotlib for thermal analysis visualization, which was not included in the initial environment setup.
-
-#### Issue: Environment activation fails
-**Symptoms**: `mamba activate ./env` returns "Shell not initialized" error
-
-**Solution**:
-```bash
-# Use mamba run instead of shell activation
-mamba run -p ./env python examples/use_case_1_thermodynamics.py [args...]
-
-# OR initialize shell first
-eval "$(mamba shell hook --shell bash)"
-mamba activate ./env
-```
-
-#### Issue: Parameter file not found
-**Symptoms**: Scripts fail with "Parameter file not found" error
-
-**Solution**:
-Ensure you're running from the correct directory and parameter files exist:
-```bash
-# Check parameter files
-ls examples/data/parameters/
-# Should show: dna04.json rna99.json etc.
-
-# Run from project root directory
-python examples/use_case_1_thermodynamics.py --parameter-file examples/data/parameters/dna04.json
-```
-
-### Performance Tips
-
-- All examples execute in under 1 second
-- Use `--output` to save results for later analysis
-- Parameter files are loaded once per execution
-- Mock implementations scale linearly with sequence length
-
 ## Performance Considerations
 
-Mock implementations are optimized for:
+The MCP wrappers are optimized for:
 - Fast computation suitable for development/testing
 - Realistic parameter ranges
 - Memory-efficient matrix operations
@@ -1089,10 +1042,6 @@ Potential areas for extending the MCP server:
 4. High-throughput batch processing
 5. Web-based interface integration
 
-## License
-
-This implementation follows the academic and research use patterns of NUPACK. For production use, ensure compliance with NUPACK licensing terms.
-
 ## References
 
 - NUPACK: Nucleic acid package for analysis and design
@@ -1101,4 +1050,24 @@ This implementation follows the academic and research use patterns of NUPACK. Fo
 
 ---
 
-*Note: This is a mock implementation created for MCP development and demonstration purposes. For actual NUPACK functionality, install the compiled NUPACK library following the official installation instructions.*
+*Note: this implementation requires NUPACK 4. Install it with `bash quick_setup.sh`; see [Installing NUPACK 4](#installing-nupack-4-required-for-real-results).*
+
+## License
+
+Based on the NUPACK nucleic acid analysis package. NUPACK is licensed for
+non-commercial academic use and redistribution; see the NUPACK licence for the
+full terms. This implementation follows the academic and research use patterns
+of NUPACK. For production use, ensure compliance with NUPACK licensing terms.
+
+## Credits
+
+Based on [NUPACK](https://github.com/beliveau-lab/NUPACK) - Nucleic Acid Package for analysis and design.
+
+**Built with:**
+- FastMCP framework for MCP server functionality
+- NumPy, SciPy, Pandas for scientific computing
+- NUPACK 4 (nupack 4.1.0.1) for all thermodynamic calculations and design
+
+---
+
+**Integration Status:** ✅ Real NUPACK 4.1.0.1 backend; the scripts fail loudly if `nupack` is missing (see [Implementation status](#overview)).

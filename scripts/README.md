@@ -4,24 +4,26 @@ Clean, self-contained scripts extracted from use cases for MCP tool wrapping.
 
 ## Design Principles
 
-1. **Minimal Dependencies**: Only essential packages imported (`numpy`, `pandas`, `json`, `argparse`, `pathlib`)
+1. **Real NUPACK Backend**: Every calculation goes through `lib/nupack_engine.py`
+   → the installed `nupack` package (no approximation fallback)
 2. **Self-Contained**: Functions inlined where possible, minimal repo dependencies
 3. **Configurable**: Parameters in config files, not hardcoded
 4. **MCP-Ready**: Each script has a main function ready for MCP wrapping
 
 ## Scripts Overview
 
-| Script | Description | Dependencies | Config File |
+| Script | Description | NUPACK calls | Config File |
 |--------|-------------|--------------|-------------|
-| `thermodynamic_analysis.py` | Analyze thermodynamic properties of nucleic acids | Standard only | `configs/thermodynamic_analysis_config.json` |
-| `structure_prediction.py` | Predict secondary structure from sequence | Standard only | `configs/structure_prediction_config.json` |
-| `sequence_design.py` | Design sequences to fold into target structures | Standard + random | `configs/sequence_design_config.json` |
-| `complex_equilibrium.py` | Analyze multi-strand complex equilibrium | Standard + random, optional matplotlib | `configs/complex_equilibrium_config.json` |
-| `energy_evaluation.py` | Evaluate energy landscape and structure properties | Standard only | `configs/energy_evaluation_config.json` |
+| `thermodynamic_analysis.py` | Analyze thermodynamic properties of nucleic acids | `pfunc`, `tube_analysis` | `configs/thermodynamic_analysis_config.json` |
+| `structure_prediction.py` | Predict secondary structure from sequence | `mfe`, `subopt`, `pairs` | `configs/structure_prediction_config.json` |
+| `sequence_design.py` | Design sequences to fold into target structures | `design.complex_design` | `configs/sequence_design_config.json` |
+| `complex_equilibrium.py` | Analyze multi-strand complex equilibrium | `mfe`, `tube_analysis` | `configs/complex_equilibrium_config.json` |
+| `energy_evaluation.py` | Evaluate energy landscape and structure properties | `structure_energy`, `subopt` | `configs/energy_evaluation_config.json` |
 
 ## Dependencies Summary
 
 ### Essential (all scripts)
+- `nupack` (4.x): all thermodynamic, structure, design and equilibrium work
 - `numpy`: Numerical calculations
 - `pandas`: Data handling and analysis
 - `json`: Configuration and output formatting
@@ -71,15 +73,15 @@ python scripts/sequence_design.py --config configs/sequence_design_config.json -
 - **Configuration**: JSON files
 
 #### Output Format
-All scripts output JSON with consistent structure:
-```json
-{
-  "analysis_type": "thermodynamic|structure|design|equilibrium|energy",
-  "model_parameters": {...},
-  "results": {...},
-  "metadata": {...}
-}
-```
+Each script returns its own top-level keys (the MCP wrappers add `status`):
+
+| Script | Top-level keys |
+|--------|----------------|
+| `thermodynamic_analysis.py` | `individual_results`, `concentration_analysis`, `temperature_scan`, `output_file`, `metadata` |
+| `structure_prediction.py` | `mfe_structure`, `suboptimal_structures`, `base_pair_probabilities`, `high_probability_pairs`, `output_file`, `metadata` |
+| `sequence_design.py` | `designs`, `target_analysis`, `quality_analysis`, `output_file`, `metadata` |
+| `complex_equilibrium.py` | `complexes`, `equilibrium_concentrations`, `thermal_analysis`, `stoichiometry_analysis`, `output_file`, `metadata` |
+| `energy_evaluation.py` | `structure_energy`, `landscape_analysis`, `sensitivity_analysis`, `temperature_analysis`, `output_file`, `metadata` |
 
 ## Shared Library
 
@@ -244,9 +246,12 @@ python scripts/structure_prediction.py --sequence GGCC --output /tmp/test.json
 
 ## Notes
 
-- All scripts are **mock implementations** designed for MCP server development
-- Real NUPACK functionality would require the compiled NUPACK library
-- Parameter files are authentic NUPACK thermodynamic data
-- Execution times are excellent for development/testing workflows (<1 second)
+- All five scripts call the **real NUPACK 4 API** via `lib/nupack_engine.py`;
+  there is no approximation fallback
+- NUPACK 4 is not on PyPI: install it with `bash quick_setup.sh`
+  (see the top-level README "Installing NUPACK 4")
+- `rna99` only supports 37 C in NUPACK 4.1.0.1 (missing dH entries); use
+  `rna06`/`rna95` for temperature scans
+- Short sequences complete in well under a second; longer complexes scale
+  with sequence length and complex size
 - Scripts provide clear documentation and error messages
-- **Ready for MCP server integration** without additional modifications
