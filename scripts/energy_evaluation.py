@@ -383,7 +383,7 @@ def main():
                        help='DNA/RNA sequence')
     parser.add_argument('--structure',
                        help='Structure in dot-bracket notation')
-    parser.add_argument('--input', '-i',
+    parser.add_argument('--input', '-i', '--input-file',
                        help='Input file with sequence and structure')
     parser.add_argument('--output', '-o',
                        help='Output file path')
@@ -397,6 +397,10 @@ def main():
                        help='Perform energy landscape analysis')
     parser.add_argument('--sensitivity', action='store_true',
                        help='Perform parameter sensitivity analysis')
+    parser.add_argument('--temperature-analysis', action='store_true',
+                       help='Perform temperature dependence analysis')
+    parser.add_argument('--landscape-size', type=int, default=20,
+                       help='Number of structures in the energy landscape')
     parser.add_argument('--config', '-c',
                        help='Config file (JSON)')
 
@@ -420,6 +424,10 @@ def main():
         kwargs['landscape_analysis'] = True
     if args.sensitivity:
         kwargs['sensitivity_analysis'] = True
+    if args.temperature_analysis:
+        kwargs['temperature_analysis'] = True
+    if args.landscape_size != 20:
+        kwargs['landscape_size'] = args.landscape_size
 
     # Run evaluation
     result = run_energy_evaluation(

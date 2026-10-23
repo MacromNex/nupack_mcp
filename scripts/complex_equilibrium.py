@@ -352,7 +352,7 @@ def main():
     )
     parser.add_argument('--strands', nargs='+',
                        help='DNA/RNA strand sequences')
-    parser.add_argument('--input', '-i',
+    parser.add_argument('--input', '-i', '--input-file',
                        help='Input file with strand sequences (one per line)')
     parser.add_argument('--concentrations', nargs='+', type=float,
                        help='Initial concentrations for each strand')
@@ -364,6 +364,10 @@ def main():
                        help='Temperature in Celsius')
     parser.add_argument('--thermal-scan', action='store_true',
                        help='Perform thermal stability analysis')
+    parser.add_argument('--stoichiometry-scan', action='store_true',
+                       help='Perform stoichiometric ratio analysis')
+    parser.add_argument('--max-complex-size', type=int, default=2,
+                       help='Maximum number of strands per complex')
     parser.add_argument('--config', '-c',
                        help='Config file (JSON)')
 
@@ -383,6 +387,10 @@ def main():
         kwargs['temperature'] = args.temperature
     if args.thermal_scan:
         kwargs['thermal_scan'] = True
+    if args.stoichiometry_scan:
+        kwargs['stoichiometry_scan'] = True
+    if args.max_complex_size != 2:
+        kwargs['max_complex_size'] = args.max_complex_size
 
     # Run analysis
     result = run_complex_equilibrium(

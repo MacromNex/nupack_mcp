@@ -255,7 +255,7 @@ def main():
     )
     parser.add_argument('--sequence',
                        help='DNA/RNA sequence to analyze')
-    parser.add_argument('--input', '-i',
+    parser.add_argument('--input', '-i', '--input-file',
                        help='Input file with sequence')
     parser.add_argument('--output', '-o',
                        help='Output file path')
@@ -265,6 +265,10 @@ def main():
                        help='Temperature in Celsius')
     parser.add_argument('--energy-gap', type=float, default=5.0,
                        help='Energy gap for suboptimal structures (kcal/mol)')
+    parser.add_argument('--max-suboptimal', type=int, default=10,
+                       help='Maximum number of suboptimal structures')
+    parser.add_argument('--probability-threshold', type=float, default=0.5,
+                       help='Minimum base-pair probability to report')
     parser.add_argument('--config', '-c',
                        help='Config file (JSON)')
 
@@ -284,6 +288,10 @@ def main():
         kwargs['temperature'] = args.temperature
     if args.energy_gap != 5.0:
         kwargs['energy_gap'] = args.energy_gap
+    if args.max_suboptimal != 10:
+        kwargs['max_suboptimal'] = args.max_suboptimal
+    if args.probability_threshold != 0.5:
+        kwargs['probability_threshold'] = args.probability_threshold
 
     # Run prediction
     result = run_structure_prediction(

@@ -255,7 +255,7 @@ def main():
     )
     parser.add_argument('--sequences', nargs='+',
                        help='DNA/RNA sequences to analyze')
-    parser.add_argument('--input', '-i',
+    parser.add_argument('--input', '-i', '--input-file',
                        help='Input file with sequences (one per line)')
     parser.add_argument('--output', '-o',
                        help='Output file path')
@@ -267,6 +267,10 @@ def main():
                        help='Parameter file to use')
     parser.add_argument('--temp-scan', action='store_true',
                        help='Perform temperature scan analysis')
+    parser.add_argument('--temp-range', nargs=3, type=float, metavar=('START','STOP','STEP'),
+                       help='Temperature scan range (default: 25 65 5)')
+    parser.add_argument('--total-concentration', type=float,
+                       help='Total strand concentration in M (default: 1e-6)')
     parser.add_argument('--config', '-c',
                        help='Config file (JSON)')
 
@@ -288,6 +292,10 @@ def main():
         kwargs['parameter_file'] = args.parameter_file
     if args.temp_scan:
         kwargs['temp_scan'] = True
+    if args.temp_range:
+        kwargs['temp_range'] = args.temp_range
+    if args.total_concentration is not None:
+        kwargs['total_concentration'] = args.total_concentration
 
     # Run analysis
     result = run_thermodynamic_analysis(

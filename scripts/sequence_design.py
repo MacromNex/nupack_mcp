@@ -397,7 +397,7 @@ def main():
     )
     parser.add_argument('--target-structure',
                        help='Target structure in dot-bracket notation')
-    parser.add_argument('--input', '-i',
+    parser.add_argument('--input', '-i', '--input-file',
                        help='Input file with target structure')
     parser.add_argument('--output', '-o',
                        help='Output file path')
@@ -407,6 +407,10 @@ def main():
                        help='Temperature in Celsius')
     parser.add_argument('--num-designs', type=int, default=5,
                        help='Number of designs to generate')
+    parser.add_argument('--gc-content', type=float,
+                       help='Target GC fraction (0.0-1.0)')
+    parser.add_argument('--constraints',
+                       help='Constraint JSON file/string or an N-pattern')
     parser.add_argument('--config', '-c',
                        help='Config file (JSON)')
 
@@ -426,6 +430,10 @@ def main():
         kwargs['temperature'] = args.temperature
     if args.num_designs != 5:
         kwargs['num_designs'] = args.num_designs
+    if args.gc_content is not None:
+        kwargs['gc_content'] = args.gc_content
+    if args.constraints is not None:
+        kwargs['constraints'] = args.constraints
 
     # Run design
     result = run_sequence_design(
