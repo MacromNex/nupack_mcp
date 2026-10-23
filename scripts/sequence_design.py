@@ -213,8 +213,10 @@ def design_sequences(target_structure: str, num_designs: int = 5, material: str 
     spec = _parse_constraints(constraints, target.length)
     needs_filtering = gc_content is not None or bool(spec)
 
-    # Ask NUPACK for extra candidates when post-filtering.
-    request = max(num_designs * 4, num_designs + 5) if needs_filtering else num_designs
+    # Ask NUPACK for extra candidates when post-filtering. GC counts are
+    # quantised by the target structure, so sample generously and then keep
+    # candidates within a small tolerance of the requested fraction.
+    request = max(num_designs * 10, 40) if needs_filtering else num_designs
     sequences = engine.design_complex(
         target_structure, material=material, temperature=temperature,
         num_designs=request,
@@ -222,8 +224,13 @@ def design_sequences(target_structure: str, num_designs: int = 5, material: str 
 
     candidates = [seq for seq in sequences if _matches_constraints(seq, spec)]
     if gc_content is not None:
-        candidates.sort(key=lambda seq: abs(
-            sum(base in "GC" for base in seq) / len(seq) - float(gc_content)))
+        target_gc = float(gc_content)
+        def gc_fraction(seq):
+            return sum(base in "GC" for base in seq) / len(seq)
+        close = [seq for seq in candidates if abs(gc_fraction(seq) - target_gc) <= 0.05]
+        if close:
+            candidates = close
+        candidates.sort(key=lambda seq: abs(gc_fraction(seq) - target_gc))
 
     designs = []
     for sequence in candidates[:num_designs]:
