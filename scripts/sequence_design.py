@@ -36,7 +36,9 @@ DEFAULT_CONFIG = {
     "num_designs": 5,
     "max_attempts": 1000,
     "defects_threshold": 2,
-    "gc_content_range": [0.3, 0.7]
+    "gc_content_range": [0.3, 0.7],
+    "gc_content": None,
+    "constraints": None
 }
 
 # ==============================================================================
@@ -160,18 +162,71 @@ def calculate_design_score(candidate: DesignCandidate, target: TargetStructure) 
     candidate.score = score
     return score
 
+def _parse_constraints(constraints, length: int) -> Dict[str, Any]:
+    """Parse a constraints spec: JSON file, JSON string, or N-pattern string."""
+    if not constraints:
+        return {}
+    text = str(constraints)
+    candidate = Path(text)
+    if candidate.exists():
+        text = candidate.read_text()
+    try:
+        spec = json.loads(text)
+        return spec if isinstance(spec, dict) else {}
+    except json.JSONDecodeError:
+        if len(text) == length:
+            return {"pattern": text.upper()}
+        raise ValueError(
+            "constraints must be a JSON file/string or an N-pattern of the "
+            f"same length as the target ({length})"
+        )
+
+
+def _matches_constraints(sequence: str, spec: Dict[str, Any]) -> bool:
+    pattern = spec.get("pattern")
+    if pattern and len(pattern) == len(sequence):
+        for expected, actual in zip(pattern.upper(), sequence):
+            if expected not in ("N", ".") and expected != actual:
+                return False
+    for position, base in (spec.get("fixed") or {}).items():
+        index = int(position) - 1
+        if index < 0 or index >= len(sequence) or sequence[index] != str(base).upper():
+            return False
+    for forbidden in spec.get("forbidden") or []:
+        if str(forbidden).upper() in sequence:
+            return False
+    return True
+
+
 def design_sequences(target_structure: str, num_designs: int = 5, material: str = "DNA",
                     max_attempts: int = 1000,
-                    temperature: float = 37.0) -> List[DesignCandidate]:
-    """Design sequences for ``target_structure`` with NUPACK complex_design()."""
+                    temperature: float = 37.0,
+                    gc_content: float = None,
+                    constraints: str = None) -> List[DesignCandidate]:
+    """Design sequences for ``target_structure`` with NUPACK complex_design().
+
+    ``gc_content`` (0-1) ranks candidates by closeness to the target GC
+    fraction; ``constraints`` accepts a JSON file/string with ``fixed`` /
+    ``forbidden`` keys, or an N-pattern string of the same length.
+    """
     target = TargetStructure(target_structure)
+    spec = _parse_constraints(constraints, target.length)
+    needs_filtering = gc_content is not None or bool(spec)
+
+    # Ask NUPACK for extra candidates when post-filtering.
+    request = max(num_designs * 4, num_designs + 5) if needs_filtering else num_designs
     sequences = engine.design_complex(
         target_structure, material=material, temperature=temperature,
-        num_designs=num_designs,
+        num_designs=request,
     )
 
+    candidates = [seq for seq in sequences if _matches_constraints(seq, spec)]
+    if gc_content is not None:
+        candidates.sort(key=lambda seq: abs(
+            sum(base in "GC" for base in seq) / len(seq) - float(gc_content)))
+
     designs = []
-    for sequence in sequences:
+    for sequence in candidates[:num_designs]:
         candidate = DesignCandidate(sequence, target_structure)
         calculate_design_score(candidate, target)
         designs.append(candidate)
@@ -271,7 +326,8 @@ def run_sequence_design(
         target_structure,
         num_designs=config["num_designs"],
         material=config["material"],
-        max_attempts=config["max_attempts"], temperature=config["temperature"])
+        max_attempts=config["max_attempts"], temperature=config["temperature"],
+        gc_content=config.get("gc_content"), constraints=config.get("constraints"))
 
     # Analyze design quality
     quality_analysis = analyze_design_quality(designs)

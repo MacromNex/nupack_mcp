@@ -209,12 +209,13 @@ def design_complex(target_structure: str,
     strand = nupack.TargetStrand([nupack.Domain(f"N{length}", name="target")], name="target")
     target = nupack.TargetComplex([strand], structure=target_structure, name="target")
     design = nupack.design.complex_design([target], model)
-    results = design.run(max(1, int(num_designs)))
+    # NUPACK can return duplicate sequences; over-sample so dedupe still fills the request.
+    results = design.run(max(1, int(num_designs) * 3))
     sequences: List[str] = []
     for result in results:
         # Result.domains maps the requested pattern (N<length>) to the
         # designed domain, whose string form is the actual sequence.
         sequence = "".join(str(domain) for domain in result.domains.values())
-        if sequence:
+        if sequence and sequence not in sequences:
             sequences.append(sequence)
-    return sequences
+    return sequences[:num_designs]
