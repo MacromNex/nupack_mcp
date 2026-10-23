@@ -166,8 +166,8 @@ class MCPTestRunner:
             from energy_evaluation import run_energy_evaluation
 
             # Use matching sequence and structure lengths
-            seq = "GGCCAAUUCCGG"  # 12 nucleotides
-            struct = "((((....))))"  # 12 positions
+            seq = "GGGAAACCC"  # 9 nucleotides
+            struct = "(((...)))"  # 9 positions
 
             result = run_energy_evaluation(
                 sequence=seq,

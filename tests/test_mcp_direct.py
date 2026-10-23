@@ -92,8 +92,8 @@ def test_mcp_tools():
     try:
         from src.server import evaluate_energy
         # Use matching sequence and structure lengths
-        seq = "GGCCAAUUCCGG"  # 12 nucleotides
-        struct = "((((....))))"  # 12 positions
+        seq = "GGGAAACCC"  # 9 nucleotides
+        struct = "(((...)))"  # 9 positions
         result = evaluate_energy(
             sequence=seq,
             structure=struct,

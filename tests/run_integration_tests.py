@@ -152,8 +152,8 @@ class MCPTestRunner:
             from energy_evaluation import run_energy_evaluation
 
             result = run_energy_evaluation(
-                sequence="GGCCAAUUCCGG",  # 12 nt, matches the structure below
-                structure="((((....))))",
+                sequence="GGGAAACCC",  # 9 nt, valid pairs for the structure below
+                structure="(((...)))",
                 material="RNA"
             )
 

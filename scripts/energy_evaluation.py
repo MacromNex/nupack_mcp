@@ -24,6 +24,8 @@ import json
 import numpy as np
 import pandas as pd
 
+from lib import nupack_engine as engine
+
 # ==============================================================================
 # Configuration
 # ==============================================================================
@@ -108,151 +110,88 @@ class StructureEnergy:
 # Core Functions
 # ==============================================================================
 def calculate_structure_energy(sequence: str, structure: str, model: EnergyModel) -> StructureEnergy:
-    """
-    Calculate energy for a given sequence-structure pair.
-    Simplified from NUPACK energy() functionality.
-    """
-    # Validate inputs
-    if len(sequence) != len(structure):
-        raise ValueError("Sequence and structure must have same length")
+    """Free energy of a sequence/structure pair from NUPACK structure_energy()."""
+    nupack_model = engine.make_model(model.material, model.temperature, model.parameter_file)
+    result = engine.structure_energy(sequence, structure, nupack_model)
+    total = result["energy"]
 
-    # Extract base pairs
-    base_pairs = []
-    stack = []
-
-    for i, char in enumerate(structure):
-        if char == '(':
-            stack.append(i)
-        elif char == ')':
-            if stack:
-                j = stack.pop()
-                base_pairs.append((j, i))
-
-    # Calculate energy components
+    # NUPACK exposes a stacking-energy breakdown for the MFE structure.
     stack_energy = 0.0
-    for i, j in base_pairs:
-        base_i = sequence[i]
-        base_j = sequence[j]
+    if str(result["mfe_structure"]) == structure:
+        mfe_result = engine.mfe(sequence, nupack_model)
+        stack_energy = float(getattr(mfe_result, "stack_energy", 0.0) or 0.0)
 
-        # GC pairs are more stable
-        if (base_i in ['G', 'C'] and base_j in ['G', 'C']):
-            stack_energy += model.parameters["stack_energy_gc"]
-        else:
-            stack_energy += model.parameters["stack_energy_au"]
+    evaluated = StructureEnergy(sequence, structure, total)
+    evaluated.energy_components = {
+        "stack_energy": stack_energy,
+        "loop_energy": total - stack_energy,
+        "terminal_energy": 0.0,
+        "total_energy": total,
+    }
+    return evaluated
 
-    # Loop penalties
-    loop_energy = structure.count('.') * model.parameters["loop_penalty"] / 10
 
-    # Terminal penalties
-    terminal_energy = model.parameters["terminal_penalty"] if base_pairs else 0.0
+def generate_energy_landscape(sequence: str, model: EnergyModel,
+                              num_structures: int = 20) -> List[StructureEnergy]:
+    """Energy landscape from NUPACK suboptimal structures."""
+    nupack_model = engine.make_model(model.material, model.temperature, model.parameter_file)
+    suboptimal = engine.subopt(sequence, nupack_model, energy_gap=max(1.0, float(num_structures)))
 
-    total_energy = stack_energy + loop_energy + terminal_energy
-
-    return StructureEnergy(sequence, structure, total_energy)
-
-def generate_energy_landscape(sequence: str, model: EnergyModel, num_structures: int = 20) -> List[StructureEnergy]:
-    """
-    Generate energy landscape by sampling alternative structures.
-    Simplified from suboptimal structure enumeration.
-    """
     structures = []
+    seen = set()
+    for result in suboptimal:
+        structure = str(result.structure)
+        if structure in seen:
+            continue
+        seen.add(structure)
+        structures.append(calculate_structure_energy(sequence, structure, model))
+        if len(structures) >= num_structures:
+            break
+    return sorted(structures, key=lambda struct: struct.energy)
 
-    # Start with MFE structure prediction
-    mfe_structure = predict_mfe_structure(sequence)
-    mfe_energy = calculate_structure_energy(sequence, mfe_structure, model)
-    structures.append(mfe_energy)
 
-    # Generate alternative structures
-    for i in range(1, num_structures):
-        alt_structure = generate_alternative_structure(sequence, mfe_structure, i)
-        alt_energy = calculate_structure_energy(sequence, alt_structure, model)
-        structures.append(alt_energy)
+def predict_mfe_structure(sequence: str, material: str = "RNA",
+                          temperature: float = 37.0) -> str:
+    """Minimum free energy structure from NUPACK mfe()."""
+    nupack_model = engine.make_model(material, temperature)
+    return str(engine.mfe(sequence, nupack_model).structure)
 
-    return sorted(structures, key=lambda s: s.energy)
-
-def predict_mfe_structure(sequence: str) -> str:
-    """Simple MFE structure prediction"""
-    n = len(sequence)
-    structure = ['.'] * n
-
-    # Simple base pairing algorithm
-    complement = {'A': 'U', 'U': 'A', 'G': 'C', 'C': 'G'}
-
-    for i in range(n - 3):
-        for j in range(i + 4, n):
-            if sequence[i] in complement and sequence[j] == complement[sequence[i]]:
-                if structure[i] == '.' and structure[j] == '.':
-                    structure[i] = '('
-                    structure[j] = ')'
-                    break
-
-    return ''.join(structure)
 
 def generate_alternative_structure(sequence: str, base_structure: str, variant: int) -> str:
-    """Generate alternative structure by modifying base structure"""
-    n = len(sequence)
-    structure = list(base_structure)
+    """Return the ``variant``-th NUPACK suboptimal structure."""
+    nupack_model = engine.make_model("DNA", 37.0)
+    suboptimal = engine.subopt(sequence, nupack_model, energy_gap=100.0)
+    if variant < len(suboptimal):
+        return str(suboptimal[variant].structure)
+    return base_structure
 
-    # Remove some base pairs to create alternatives
-    pairs = []
-    stack = []
 
-    for i, char in enumerate(base_structure):
-        if char == '(':
-            stack.append(i)
-        elif char == ')':
-            if stack:
-                j = stack.pop()
-                pairs.append((j, i))
-
-    # Remove some pairs based on variant number
-    remove_count = min(variant // 3, len(pairs))
-    for k in range(remove_count):
-        if k < len(pairs):
-            i, j = pairs[k]
-            structure[i] = '.'
-            structure[j] = '.'
-
-    return ''.join(structure)
-
-def perform_sensitivity_analysis(sequence: str, structure: str, base_model: EnergyModel) -> Dict[str, Any]:
-    """
-    Analyze sensitivity to parameter changes.
-    """
+def perform_sensitivity_analysis(sequence: str, structure: str,
+                                 base_model: EnergyModel) -> Dict[str, Any]:
+    """Sensitivity of the structure free energy to Na+ concentration (M)."""
     base_energy = calculate_structure_energy(sequence, structure, base_model)
-    sensitivities = {}
+    sensitivities: Dict[str, Any] = {}
 
-    # Test parameter variations
-    parameter_variations = {
-        "stack_energy_gc": [-0.5, 0.5],
-        "stack_energy_au": [-0.3, 0.3],
-        "loop_penalty": [-0.2, 0.2],
-        "terminal_penalty": [-0.1, 0.1]
-    }
+    variations = [-0.1, 0.1]
+    param_sensitivity = []
+    base_sodium = 1.0
+    for delta in variations:
+        sodium = max(0.01, base_sodium + delta)
+        nupack_model = engine.make_model(
+            base_model.material, base_model.temperature, base_model.parameter_file,
+            sodium=sodium,
+        )
+        energy = engine.structure_energy(sequence, structure, nupack_model)["energy"]
+        energy_change = energy - base_energy.energy
+        param_sensitivity.append({
+            "parameter_change": delta,
+            "energy_change": energy_change,
+            "sensitivity": energy_change / delta if delta else 0.0,
+        })
 
-    for param, variations in parameter_variations.items():
-        param_sensitivity = []
-
-        for delta in variations:
-            # Create modified model
-            modified_params = base_model.parameters.copy()
-            modified_params[param] += delta
-            modified_model = EnergyModel(base_model.material, base_model.temperature)
-            modified_model.parameters = modified_params
-
-            # Calculate energy with modified parameters
-            modified_energy = calculate_structure_energy(sequence, structure, modified_model)
-            energy_change = modified_energy.energy - base_energy.energy
-
-            param_sensitivity.append({
-                "parameter_change": delta,
-                "energy_change": energy_change,
-                "sensitivity": energy_change / delta if delta != 0 else 0.0
-            })
-
-        sensitivities[param] = param_sensitivity
-
+    sensitivities["sodium_M"] = param_sensitivity
     return sensitivities
+
 
 def analyze_temperature_dependence(sequence: str, structure: str,
                                  temp_range: List[int] = [25, 80, 5]) -> pd.DataFrame:
@@ -333,7 +272,7 @@ def run_energy_evaluation(
 
     if not structure:
         # Predict structure if not provided
-        structure = predict_mfe_structure(sequence)
+        structure = predict_mfe_structure(sequence, config["material"], config["temperature"])
 
     # Validate inputs
     if len(sequence) != len(structure):

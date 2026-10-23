@@ -24,6 +24,8 @@ import json
 import numpy as np
 import pandas as pd
 
+from lib import nupack_engine as engine
+
 # ==============================================================================
 # Configuration
 # ==============================================================================
@@ -72,122 +74,40 @@ class PredictedStructure:
 # ==============================================================================
 # Core Functions
 # ==============================================================================
-def predict_mfe_structure(sequence: str, material: str = "RNA", temperature: float = 37.0) -> PredictedStructure:
-    """
-    Predict minimum free energy structure.
-    Simplified from NUPACK mfe() functionality.
-    """
-    n = len(sequence)
-    structure = ['.'] * n
+def predict_mfe_structure(sequence: str, material: str = "RNA",
+                          temperature: float = 37.0) -> PredictedStructure:
+    """Predict the minimum free energy structure with NUPACK mfe()."""
+    nupack_model = engine.make_model(material, temperature)
+    result = engine.mfe(sequence, nupack_model)
+    return PredictedStructure(
+        engine.normalize_sequence(sequence, material),
+        str(result.structure),
+        float(result.energy),
+    )
 
-    # Base pairing rules
-    complement = {'A': 'U', 'U': 'A', 'G': 'C', 'C': 'G'}
-    if material == 'DNA':
-        complement['T'] = 'A'
-        complement['A'] = 'T'
-        sequence = sequence.replace('U', 'T')
 
-    # Simple structure prediction algorithm
-    for i in range(n - 3):  # minimum loop size of 3
-        for j in range(i + 4, n):
-            if sequence[i] in complement and sequence[j] == complement[sequence[i]]:
-                if structure[i] == '.' and structure[j] == '.':
-                    structure[i] = '('
-                    structure[j] = ')'
-                    break
+def enumerate_suboptimal_structures(sequence: str, mfe_energy: float,
+                                    energy_gap: float = 5.0,
+                                    max_structures: int = 10,
+                                    material: str = "RNA",
+                                    temperature: float = 37.0) -> List[PredictedStructure]:
+    """Enumerate structures within ``energy_gap`` of the MFE using NUPACK subopt()."""
+    nupack_model = engine.make_model(material, temperature)
+    normalized = engine.normalize_sequence(sequence, material)
+    results = engine.subopt(normalized, nupack_model, energy_gap)
+    structures = [
+        PredictedStructure(normalized, str(result.structure), float(result.energy))
+        for result in results[:max_structures]
+    ]
+    return sorted(structures, key=lambda struct: struct.energy)
 
-    structure_string = ''.join(structure)
 
-    # Extract base pairs
-    base_pairs = []
-    stack = []
-    for i, char in enumerate(structure_string):
-        if char == '(':
-            stack.append(i)
-        elif char == ')':
-            if stack:
-                j = stack.pop()
-                base_pairs.append((j, i))
+def calculate_base_pair_probabilities(sequence: str, material: str = "RNA",
+                                      temperature: float = 37.0) -> Dict[Tuple[int, int], float]:
+    """Equilibrium base-pair probabilities from NUPACK pairs()."""
+    nupack_model = engine.make_model(material, temperature)
+    return engine.pair_probabilities(sequence, nupack_model, threshold=0.0)
 
-    # Calculate mock energy
-    # Count GC and AU pairs
-    gc_pairs = 0
-    au_pairs = 0
-    for i, j in base_pairs:
-        if sequence[i] in ['G', 'C'] and sequence[j] in ['G', 'C']:
-            gc_pairs += 1
-        else:
-            au_pairs += 1
-
-    energy = -3.0 * gc_pairs - 1.5 * au_pairs + 0.5 * structure.count('.')
-
-    return PredictedStructure(sequence, structure_string, energy)
-
-def enumerate_suboptimal_structures(sequence: str, mfe_energy: float, energy_gap: float = 5.0,
-                                  max_structures: int = 10) -> List[PredictedStructure]:
-    """
-    Generate suboptimal structures within energy gap.
-    Simplified from NUPACK subopt() functionality.
-    """
-    structures = []
-
-    # Generate variations of MFE structure
-    mfe = predict_mfe_structure(sequence)
-    structures.append(mfe)
-
-    # Generate simplified suboptimal variants
-    n = len(sequence)
-    for variant in range(1, min(max_structures, 20)):
-        # Create random variations by removing some base pairs
-        structure = list(mfe.structure)
-
-        # Remove some random base pairs to create suboptimal structures
-        pairs = mfe.base_pairs
-        if pairs and len(pairs) > 1:
-            remove_count = min(variant // 2, len(pairs) - 1)
-            for _ in range(remove_count):
-                if pairs:
-                    i, j = pairs.pop(0)
-                    structure[i] = '.'
-                    structure[j] = '.'
-
-        structure_string = ''.join(structure)
-        energy = mfe_energy + variant * 1.2  # Mock energy penalty
-
-        if energy <= mfe_energy + energy_gap:
-            structures.append(PredictedStructure(sequence, structure_string, energy))
-
-    # Sort by energy
-    return sorted(structures, key=lambda s: s.energy)
-
-def calculate_base_pair_probabilities(sequence: str, material: str = "RNA") -> Dict[Tuple[int, int], float]:
-    """
-    Calculate base pair probabilities.
-    Simplified from NUPACK pairs() functionality.
-    """
-    mfe = predict_mfe_structure(sequence, material)
-    probabilities = {}
-
-    # Assign high probabilities to MFE pairs
-    for pair in mfe.base_pairs:
-        probabilities[pair] = np.random.uniform(0.6, 0.95)  # Mock probabilities
-
-    # Add some noise pairs with lower probabilities
-    n = len(sequence)
-    complement = {'A': 'U', 'U': 'A', 'G': 'C', 'C': 'G'}
-    if material == 'DNA':
-        complement['T'] = 'A'
-        complement['A'] = 'T'
-
-    for i in range(n - 3):
-        for j in range(i + 4, n):
-            if (i, j) not in probabilities:
-                if sequence[i] in complement and sequence[j] == complement[sequence[i]]:
-                    prob = np.random.uniform(0.1, 0.4)
-                    if prob > 0.2:  # Only include significant probabilities
-                        probabilities[(i, j)] = prob
-
-    return probabilities
 
 # ==============================================================================
 # Main Function (MCP-ready)
@@ -245,11 +165,14 @@ def run_structure_prediction(
 
     # Generate suboptimal structures
     suboptimal = enumerate_suboptimal_structures(
-        sequence, mfe.energy, config["energy_gap"], config["max_suboptimal"]
+        sequence, mfe.energy, config["energy_gap"], config["max_suboptimal"],
+        material=config["material"], temperature=config["temperature"]
     )
 
     # Calculate base pair probabilities
-    bp_probabilities = calculate_base_pair_probabilities(sequence, config["material"])
+    bp_probabilities = calculate_base_pair_probabilities(
+        sequence, config["material"], config["temperature"]
+    )
 
     # Filter high-probability pairs
     high_prob_pairs = {

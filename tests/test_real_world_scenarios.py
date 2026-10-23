@@ -163,8 +163,8 @@ def scenario_4_energy_landscape():
         from energy_evaluation import run_energy_evaluation
 
         # Analyze a structured RNA with known folding
-        sequence = "GGCCAAUUCCGG"  # 12 nt
-        structure = "((((....))))"  # Hairpin structure
+        sequence = "GGGAAACCC"  # 9 nt
+        structure = "(((...)))"  # valid hairpin structure
 
         result = run_energy_evaluation(
             sequence=sequence,
