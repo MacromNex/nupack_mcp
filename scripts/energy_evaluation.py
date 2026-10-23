@@ -36,6 +36,7 @@ DEFAULT_CONFIG = {
     "landscape_analysis": False,
     "landscape_size": 20,
     "sensitivity_analysis": False,
+    "temperature_analysis": False,
     "temp_range": [25, 80, 5]
 }
 
@@ -306,8 +307,10 @@ def run_energy_evaluation(
     if config["sensitivity_analysis"]:
         sensitivity_results = perform_sensitivity_analysis(sequence, structure, model)
 
-    # Temperature analysis
-    temp_analysis = analyze_temperature_dependence(sequence, structure, config["temp_range"])
+    # Temperature analysis (opt-in)
+    temp_analysis = None
+    if config["temperature_analysis"]:
+        temp_analysis = analyze_temperature_dependence(sequence, structure, config["temp_range"])
 
     # Prepare structure energy result
     energy_result = {
@@ -327,9 +330,10 @@ def run_energy_evaluation(
             "temperature": config["temperature"],
             "parameter_file": config["parameter_file"]
         },
-        "structure_energy": energy_result,
-        "temperature_analysis": temp_analysis.to_dict('records')
+        "structure_energy": energy_result
     }
+    if temp_analysis is not None:
+        output_data["temperature_analysis"] = temp_analysis.to_dict('records')
 
     if landscape_results:
         output_data["landscape_analysis"] = {
@@ -357,7 +361,7 @@ def run_energy_evaluation(
         "structure_energy": energy_result,
         "landscape_analysis": landscape_results,
         "sensitivity_analysis": sensitivity_results,
-        "temperature_analysis": temp_analysis.to_dict('records'),
+        "temperature_analysis": temp_analysis.to_dict('records') if temp_analysis is not None else None,
         "output_file": str(output_path) if output_path else None,
         "metadata": {
             "sequence_length": len(sequence),
