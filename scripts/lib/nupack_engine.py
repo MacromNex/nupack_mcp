@@ -200,8 +200,9 @@ def design_complex(target_structure: str,
     results = design.run(max(1, int(num_designs)))
     sequences: List[str] = []
     for result in results:
-        # Each DesignResult holds the designed strands for the target complex.
-        for complex_obj in result.complexes:
-            for strand in complex_obj:
-                sequences.append(str(strand))
+        # Result.domains maps the requested pattern (N<length>) to the
+        # designed domain, whose string form is the actual sequence.
+        sequence = "".join(str(domain) for domain in result.domains.values())
+        if sequence:
+            sequences.append(sequence)
     return sequences

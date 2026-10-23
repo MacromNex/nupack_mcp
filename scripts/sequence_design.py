@@ -25,6 +25,8 @@ import numpy as np
 import pandas as pd
 import random
 
+from lib import nupack_engine as engine
+
 # ==============================================================================
 # Configuration
 # ==============================================================================
@@ -159,33 +161,24 @@ def calculate_design_score(candidate: DesignCandidate, target: TargetStructure) 
     return score
 
 def design_sequences(target_structure: str, num_designs: int = 5, material: str = "DNA",
-                    max_attempts: int = 1000) -> List[DesignCandidate]:
-    """
-    Design multiple sequences for target structure.
-    Simplified from NUPACK design() functionality.
-    """
+                    max_attempts: int = 1000,
+                    temperature: float = 37.0) -> List[DesignCandidate]:
+    """Design sequences for ``target_structure`` with NUPACK complex_design()."""
     target = TargetStructure(target_structure)
+    sequences = engine.design_complex(
+        target_structure, material=material, temperature=temperature,
+        num_designs=num_designs,
+    )
+
     designs = []
-
-    attempts = 0
-    while len(designs) < num_designs and attempts < max_attempts:
-        attempts += 1
-
-        # Generate candidate sequence
-        sequence = generate_base_paired_sequence(target, material)
+    for sequence in sequences:
         candidate = DesignCandidate(sequence, target_structure)
-
-        # Calculate score
         calculate_design_score(candidate, target)
+        designs.append(candidate)
 
-        # Accept candidate if it's reasonable
-        if candidate.defects <= 2:  # Allow some flexibility
-            designs.append(candidate)
-
-    # Sort by score (lower is better)
-    designs.sort(key=lambda x: x.score)
-
+    designs.sort(key=lambda candidate: candidate.score)
     return designs
+
 
 def analyze_design_quality(designs: List[DesignCandidate]) -> Dict[str, Any]:
     """Analyze overall quality of designs"""
@@ -278,8 +271,7 @@ def run_sequence_design(
         target_structure,
         num_designs=config["num_designs"],
         material=config["material"],
-        max_attempts=config["max_attempts"]
-    )
+        max_attempts=config["max_attempts"], temperature=config["temperature"])
 
     # Analyze design quality
     quality_analysis = analyze_design_quality(designs)
