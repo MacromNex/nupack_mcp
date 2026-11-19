@@ -260,8 +260,12 @@ python scripts/energy_evaluation.py \
 
 ```bash
 # Install MCP server for Claude Code
-fastmcp install src/server.py --name NUPACK
+fastmcp install claude-code src/server.py --name NUPACK
 ```
+
+> `fastmcp install` uses `uv` to create an isolated client environment. If
+> `uv` is not installed, use Option 2 below; the `claude mcp add` path uses the
+> project environment directly and does not require `uv`.
 
 ### Option 2: Manual Installation for Claude Code
 
@@ -671,19 +675,29 @@ mamba install -p ./env matplotlib --yes
 ```
 
 #### Issue: Environment activation fails
-`mamba activate ./env` may report "Shell not initialized". Use:
+Use the environment interpreter directly; activation is not required:
 ```bash
-mamba run -p ./env python scripts/thermodynamic_analysis.py [args...]
-# or initialise the shell first
-eval "$(mamba shell hook --shell bash)"
-mamba activate ./env
+./env/bin/python scripts/thermodynamic_analysis.py \
+  --sequences ATCGATCGATCG \
+  --material DNA \
+  --output results/thermo.json
+
+# If mamba is installed, this is equivalent:
+mamba run -p ./env python scripts/thermodynamic_analysis.py \
+  --sequences ATCGATCGATCG \
+  --material DNA \
+  --output results/thermo.json
 ```
 
 #### Issue: Parameter file not found
 Run from the repository root and check that the file exists:
 ```bash
 ls examples/data/parameters/
-python scripts/thermodynamic_analysis.py --parameter-file examples/data/parameters/dna04.json ...
+python scripts/thermodynamic_analysis.py \
+  --sequences ATCGATCGATCG \
+  --material DNA \
+  --parameter-file examples/data/parameters/dna04.json \
+  --output results/thermo.json
 ```
 
 ### Performance Tips
@@ -712,10 +726,10 @@ python tests/test_real_world_scenarios.py
 
 ```bash
 # Run MCP server in dev mode
-fastmcp dev src/server.py
+fastmcp dev inspector src/server.py
 
 # Test with MCP inspector
-npx @anthropic/mcp-inspector src/server.py
+fastmcp dev inspector src/server.py
 ```
 
 ### Adding New Tools
