@@ -237,7 +237,7 @@ python scripts/complex_equilibrium.py \
 
 ```bash
 python scripts/energy_evaluation.py \
-  --sequence GGCCAATTCCGG \
+  --sequence GGGGAAAACCCC \
   --structure "((((....))))" \
   --material RNA \
   --landscape \
@@ -454,16 +454,20 @@ Use analyze_thermodynamics to process @examples/data/sequences/test_dna.txt with
 **Using Script:**
 ```bash
 python scripts/structure_prediction.py \
-  --input-file examples/data/sequences/test_rna.txt \
+  --sequence GGCCAATTCCGG \
   --material RNA \
   --energy-gap 5.0 \
-  --output results/rna_structures/
+  --output results/structure.json
 ```
 
 **Using MCP (in Claude Code):**
 ```
-Use predict_structure with input_file "@examples/data/sequences/test_rna.txt" and material "RNA"
+Use predict_structure with sequence "GGCCAATTCCGG" and material "RNA"
 ```
+
+> `examples/data/sequences/test_rna.txt` contains multiple sequences and is
+> intended for the batch analysis tool. The single-sequence script expects
+> exactly one non-empty line.
 
 **Expected Output:**
 - MFE structures in dot-bracket notation
@@ -477,16 +481,19 @@ Use predict_structure with input_file "@examples/data/sequences/test_rna.txt" an
 **Using Script:**
 ```bash
 python scripts/sequence_design.py \
-  --input-file examples/data/structures/test_structure.txt \
+  --target-structure "((((....))))" \
   --material DNA \
   --num-designs 5 \
-  --output results/designed_sequences/
+  --output results/design.json
 ```
 
 **Using MCP (in Claude Code):**
 ```
-Use design_sequence with input_file "@examples/data/structures/test_structure.txt" and material "DNA" and num_designs 5
+Use design_sequence with target_structure "((((....))))" and material "DNA" and num_designs 5
 ```
+
+> `examples/data/structures/test_structure.txt` contains multiple structures
+> and is intended for the batch analysis tool.
 
 **Expected Output:**
 - Multiple designed sequences
@@ -516,7 +523,7 @@ Submit batch processing using submit_batch_nucleic_acid_analysis with input_file
 **Using Script:**
 ```bash
 python scripts/energy_evaluation.py \
-  --sequence GGCCAAUUCCGGAAGGCC \
+  --sequence GGGGAAAACCCC \
   --structure "((((....))))" \
   --material RNA \
   --landscape \
@@ -526,7 +533,7 @@ python scripts/energy_evaluation.py \
 
 **Using MCP (in Claude Code):**
 ```
-Use evaluate_energy with sequence "GGCCAAUUCCGGAAGGCC" and structure "((((....))))" and material "RNA" and landscape true and sensitivity true
+Use evaluate_energy with sequence "GGGGAAAACCCC" and structure "((((....))))" and material "RNA" and landscape true and sensitivity true
 ```
 
 ---
@@ -881,7 +888,7 @@ mamba activate ./env
 
 # Run energy evaluation with landscape analysis
 mamba run -p ./env python examples/use_case_5_energy_evaluation.py \
-  --sequence GGCCAATTCCGG \
+  --sequence GGGGAAAACCCC \
   --structure "((((....))))" \
   --material RNA \
   --temperature 37 \
