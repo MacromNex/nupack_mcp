@@ -179,17 +179,27 @@ def perform_sensitivity_analysis(sequence: str, structure: str,
     base_sodium = 1.0
     for delta in variations:
         sodium = max(0.01, base_sodium + delta)
-        nupack_model = engine.make_model(
-            base_model.material, base_model.temperature, base_model.parameter_file,
-            sodium=sodium,
-        )
-        energy = engine.structure_energy(sequence, structure, nupack_model)["energy"]
-        energy_change = energy - base_energy.energy
-        param_sensitivity.append({
-            "parameter_change": delta,
-            "energy_change": energy_change,
-            "sensitivity": energy_change / delta if delta else 0.0,
-        })
+        try:
+            nupack_model = engine.make_model(
+                base_model.material, base_model.temperature, base_model.parameter_file,
+                sodium=sodium,
+            )
+            energy = engine.structure_energy(sequence, structure, nupack_model)["energy"]
+            energy_change = energy - base_energy.energy
+            param_sensitivity.append({
+                "parameter_change": delta,
+                "energy_change": energy_change,
+                "sensitivity": energy_change / delta if delta else 0.0,
+            })
+        except RuntimeError as exc:
+            # rna99/rna99-nupack3 have a fixed 1.0 M sodium reference and
+            # cannot evaluate 0.9/1.1 M perturbations. Keep the rest of the
+            # energy analysis usable and report the unsupported perturbation.
+            param_sensitivity.append({
+                "parameter_change": delta,
+                "status": "unsupported",
+                "error": str(exc),
+            })
 
     sensitivities["sodium_M"] = param_sensitivity
     return sensitivities
