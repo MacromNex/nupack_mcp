@@ -30,6 +30,24 @@ from lib.config_utils import flatten_config
 # ==============================================================================
 # Configuration
 # ==============================================================================
+
+
+def _read_single_structure(path: Union[str, Path]) -> str:
+    """Read exactly one non-empty dot-bracket structure line."""
+    lines = [
+        line.strip()
+        for line in Path(path).read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    if len(lines) != 1:
+        raise ValueError(
+            "Sequence design input file must contain exactly one non-empty "
+            "dot-bracket structure line; use "
+            "submit_batch_nucleic_acid_analysis for multiple structures."
+        )
+    return lines[0]
+
+
 DEFAULT_CONFIG = {
     "material": "DNA",
     "temperature": 37.0,
@@ -315,8 +333,7 @@ def run_sequence_design(
         input_file = Path(input_file)
         if not input_file.exists():
             raise FileNotFoundError(f"Input file not found: {input_file}")
-        with open(input_file) as f:
-            target_structure = f.read().strip()
+        target_structure = _read_single_structure(input_file)
 
     if not target_structure:
         raise ValueError("No target structure provided")

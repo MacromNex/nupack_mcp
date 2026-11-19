@@ -29,6 +29,29 @@ from lib.config_utils import flatten_config
 # ==============================================================================
 # Configuration
 # ==============================================================================
+
+
+def _read_single_sequence(path: Union[str, Path]) -> str:
+    """Read exactly one non-empty sequence line.
+
+    The batch-oriented examples use multi-line files.  Silently concatenating
+    those lines into one sequence produces a valid but semantically wrong
+    structure prediction, so reject them and direct callers to the batch tool.
+    """
+    lines = [
+        line.strip()
+        for line in Path(path).read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    if len(lines) != 1:
+        raise ValueError(
+            "Structure prediction input file must contain exactly one "
+            "non-empty sequence line; use submit_batch_nucleic_acid_analysis "
+            "for multiple sequences."
+        )
+    return lines[0]
+
+
 DEFAULT_CONFIG = {
     "material": "RNA",
     "temperature": 37.0,
@@ -151,8 +174,7 @@ def run_structure_prediction(
         input_file = Path(input_file)
         if not input_file.exists():
             raise FileNotFoundError(f"Input file not found: {input_file}")
-        with open(input_file) as f:
-            sequence = f.read().strip()
+        sequence = _read_single_sequence(input_file)
 
     if not sequence:
         raise ValueError("No sequence provided")
