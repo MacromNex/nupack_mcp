@@ -1,0 +1,30 @@
+{
+  "mcp_name": "nupack_mcp",
+  "image": "nupack_mcp:latest",
+  "image_size": "1.49GB",
+  "gpu": false,
+  "docker_args": [],
+  "docker_volumes": [],
+  "weights_baked": [],
+  "license_decision": "NUPACK is not installed. No script imports nupack: scripts/*.py are pure-Python mock/heuristic implementations (scripts/README.md: 'All scripts are mock implementations'). The NUPACK 4.0.0.23 wheels are in repo/NUPACK (public mirror github.com/rwollman/NUPACK, Caltech non-commercial academic license that allows redistribution with notice). They exist only for cp36-cp39, so they would not install into the py3.10 env anyway. If the scripts later use real NUPACK, install that wheel into a py3.9 env in the image and keep the license notice.",
+  "smoke_test": {
+    "initialize": "pass",
+    "tools_list": 16,
+    "sync_call": {
+      "tool": "predict_structure",
+      "result": "pass",
+      "evidence": "{\"status\": \"success\", \"mfe_structure\": {\"sequence\": \"GGGGAAAACCCC\", \"structure\": \"((((....))))\", \"energy_kcal_mol\": -10.0, \"base_pairs\": [[3, 8], [2, 9], [1, 10], [0, 11]]}, ...}"
+    },
+    "async_job": {
+      "tool": "submit_structure_prediction",
+      "result": "pass",
+      "note": "Re-run with the updated harness (job_status + get_job_result): pass"
+    }
+  },
+  "known_issues": [
+    "All tools are mock/heuristic implementations: they never call NUPACK (e.g. scripts/structure_prediction.py:112 'Calculate mock energy', scripts/thermodynamic_analysis.py:78 'Simple mock', scripts/complex_equilibrium.py:81 'Simple mock structure prediction'). Outputs such as energies and suboptimal structures are not real NUPACK thermodynamics. Suboptimal entries are inconsistent, e.g. the same dot-bracket listed with different base_pairs and energies. Docker does not change this.",
+    "The local env/ also has no nupack (the repo wheels are cp36-cp39; the env is py3.10).",
+    "submit_structure_prediction with input_file concatenates every line of the file into one sequence ('GGCCAAUUCCGG...UUUUAAAAGGGGCCCC'). The predicted structure contains impossible zero-length hairpins like '(())' and '()()()'. These are mock-heuristic bugs."
+  ],
+  "status": "success"
+}
